@@ -23,7 +23,7 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.45 Barlow,system-ui,sans-serif;overflow:hidden}
-button,input{font:inherit;color:inherit}
+button,input,textarea{font:inherit;color:inherit}
 :focus-visible{outline:3px solid var(--route);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -80,6 +80,8 @@ button,input{font:inherit;color:inherit}
 <button id="bPlus" aria-label="Zoom in"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <button id="bMinus" aria-label="Zoom out"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14"/></svg></button>
 <button id="bRec" aria-label="Record my track" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><circle class="dot" cx="12" cy="12" r="4.5" fill="#d23b2f"/></svg></button>
+<button id="bPin" aria-label="Drop a pin"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21s-6.5-6.2-6.5-11.2a6.5 6.5 0 0 1 13 0C18.5 14.8 12 21 12 21z"/><circle cx="12" cy="9.8" r="2.3"/></svg></button>
+<button id="bGroup" aria-label="Group ride" aria-pressed="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.2"/><path d="M3 19.5c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.6c2.4.1 4 1.6 4.5 4.4"/></svg><span class="badge" id="gBadge" hidden></span></button>
 <button id="bHome" aria-label="Show whole region"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 </div>
 <div id="layers">
@@ -87,6 +89,7 @@ button,input{font:inherit;color:inherit}
 <label><input type="checkbox" id="lLand" checked>Land ownership</label>
 <label><input type="checkbox" id="lOhv" checked><span class="sw" style="--c:transparent;border:2px solid var(--ohv)"></span>OHV open areas</label>
 <label><input type="checkbox" id="lClosed" checked><span class="sw" style="--c:var(--off)"></span>Routes closed to my rig</label>
+<label><input type="checkbox" id="lRep" checked><span class="sw" style="--c:#e0700f;border-radius:4px"></span>Rider trail reports</label>
 <label><input type="checkbox" id="lHard" checked><span class="sw" style="--c:#8a4fbf"></span>Too hard for my build</label>
 <div style="display:flex;gap:14px;margin:2px 0 4px"><label><input type="radio" name="base" value="terrain" checked>Terrain</label><label><input type="radio" name="base" value="sat">Satellite</label></div>
 <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px 10px;font-size:13px;color:var(--mute);margin-top:6px">
@@ -99,6 +102,7 @@ button,input{font:inherit;color:inherit}
 </div>
 </div>
 <div class="toast" id="toast"></div>
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true"><div class="mcard" id="mcard"></div></div>
 <div id="navbar" hidden><div class="nvic" id="nvIco" aria-hidden="true"></div><div class="nvtx"><b id="nvA">—</b><span id="nvB"></span></div><button class="btn ghost" id="nvRe" hidden>Reroute</button></div>
 <div id="nvNext" hidden></div>
 <button id="bRecenter" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2 4.5 20.3l.7.7L12 18l6.8 3 .7-.7z"/></svg>Re-center</button>
@@ -229,6 +233,32 @@ body.navigating #sheet,body.navigating #rigchip{display:none!important}
  .top{right:calc(max(12px,env(safe-area-inset-right)) + 140px)}
  #recinfo{left:calc(var(--pw) + 24px)}body.hide #recinfo{left:12px}
 }
+#map{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.modal{position:fixed;inset:0;z-index:900;background:#0007;display:flex;align-items:flex-end;justify-content:center}
+.modal[hidden]{display:none}
+.mcard{background:var(--card);width:100%;max-width:520px;border-radius:22px 22px 0 0;padding:18px 16px max(16px,env(safe-area-inset-bottom));max-height:88vh;overflow:auto;animation:mup .2s ease-out;box-shadow:0 -4px 20px #0004}
+@keyframes mup{from{transform:translateY(40px);opacity:.4}}
+@media(min-width:700px){.modal{align-items:center}.mcard{border-radius:20px;padding-bottom:18px}}
+.mcard h3{margin:0 0 6px;font:700 26px/1.1 "Barlow Condensed",sans-serif}
+.mbtns{display:grid;gap:8px;margin-top:12px}.mbtns .btn{min-height:50px;font-size:16px}
+.mrow{display:flex;gap:8px;margin-top:8px}.mrow>*{flex:1}.mrow .btn{min-height:48px}
+.btn.danger{color:var(--off);border-color:currentColor}.btn.wide{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:8px}
+.inp{width:100%;border:1px solid var(--line);border-radius:12px;background:none;padding:12px 14px;font-size:16px;margin-top:8px;resize:vertical}
+.inp.code{text-transform:uppercase;letter-spacing:4px;font:700 22px "Barlow Condensed",sans-serif;text-align:center;margin-top:0}
+.kinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+@media(min-width:420px){#rk.kinds{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kinds button{border:1px solid var(--line);background:none;border-radius:14px;padding:8px 4px;font-size:13px;font-weight:600;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:64px;line-height:1.15}
+.kinds button span{font-size:24px}.kinds button[aria-pressed=true]{border:2px solid var(--route);background:light-dark(#eef3fc,#1b2333)}
+img.photo{display:block;width:100%;max-height:46vh;object-fit:cover;border-radius:14px;margin:10px 0}
+.pinmk{width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--c);border:2.5px solid #fff;display:grid;place-items:center;box-shadow:0 2px 6px #0006}.pinmk span{transform:rotate(45deg);font-size:16px;line-height:1}
+.rptmk{width:28px;height:28px;border-radius:9px;background:var(--card);border:2.5px solid var(--c);display:grid;place-items:center;font-size:15px;box-shadow:0 2px 6px #0005}
+.ridermk{position:relative;width:24px;height:24px}.ridermk i{position:absolute;inset:0;border-radius:50%;background:var(--c);border:3px solid #fff;box-shadow:0 1px 5px #0007}
+.ridermk b{position:absolute;left:4px;top:-12px;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:10px solid var(--c);transform-origin:5px 21px}
+.ridermk span{position:absolute;left:50%;top:26px;transform:translateX(-50%);white-space:nowrap;background:var(--c);color:#fff;font-size:12px;font-weight:700;border-radius:999px;padding:1px 8px;box-shadow:0 1px 4px #0005}
+.gcode{text-align:center;font:700 46px/1.1 "Barlow Condensed",sans-serif;letter-spacing:6px;margin-top:6px}
+.gdot{display:inline-block;width:12px;height:12px;border-radius:50%;background:var(--c);margin-right:8px;vertical-align:0}
+#bGroup{position:relative}.badge{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--route);color:#fff;font-size:12px;font-weight:700;display:grid;place-items:center;padding:0 5px;border:2px solid var(--card)}
+.badge[hidden]{display:none}#bGroup[aria-pressed=true]{color:var(--route)}
 #bRecenter{position:fixed;z-index:831;left:50%;transform:translateX(-50%);bottom:calc(max(12px,env(safe-area-inset-bottom)) + 92px);display:flex;align-items:center;gap:8px;height:48px;padding:0 20px;border:0;border-radius:999px;background:var(--card);color:var(--route);font-weight:700;font-size:16px;box-shadow:0 3px 14px #0004;cursor:pointer}
 body:not(.navigating) #bRecenter{bottom:calc(var(--tabh) + var(--sb) + 16px)}
 @media(min-width:700px){body:not(.navigating) #bRecenter{bottom:24px;left:calc(50% + var(--pw)/2)}}
@@ -288,8 +318,9 @@ body.navigating .fab{top:calc(max(10px,env(safe-area-inset-top)) + 128px)}
 
 <div class="pane page" id="pSaved">
 <div class="phead"><h2>Saved</h2></div>
+<div id="mypins"></div>
 <div id="mine"></div>
-<p class="note" id="savedEmpty">Routes you save and tracks you record show up here.</p>
+<p class="note" id="savedEmpty">Pins you drop, routes you save and tracks you record show up here. Long-press the map to drop a pin.</p>
 <div class="lbl">Offline maps</div>
 <div class="card" style="margin-top:0">
 <p style="margin:0 0 6px;font-size:13px;color:var(--mute)">Saves trails, land, terrain and (optionally) satellite for the area showing on the map so the map and routing work with no signal.</p>
@@ -344,7 +375,7 @@ const cap=()=>R.BUILDS[st.build].max;
 const botPad=()=>innerWidth>=700?30:($('pRoute').offsetHeight||200)+90;
 const padL=()=>innerWidth>=700&&!document.body.classList.contains('hide')?$('sheet').offsetWidth+40:30;
 const ls=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
-const st={rig:['truck','sxs','moto'].includes(ls('dirtfirst.rig'))?ls('dirtfirst.rig'):'truck',build:['stock','lifted','built'].includes(ls('dirtfirst.build'))?ls('dirtfirst.build'):'lifted',dirt:1,mode:'explore',kind:'ab',hours:2,s:-1,t:-1,loops:[],li:0,show:{land:true,ohv:true,closed:true,hard:true,terrain:true}};
+const st={rig:['truck','sxs','moto'].includes(ls('dirtfirst.rig'))?ls('dirtfirst.rig'):'truck',build:['stock','lifted','built'].includes(ls('dirtfirst.build'))?ls('dirtfirst.build'):'lifted',dirt:1,mode:'explore',kind:'ab',hours:2,s:-1,t:-1,loops:[],li:0,show:{land:true,ohv:true,closed:true,hard:true,terrain:true,reports:true}};
 
 // ---------- map ----------
 const REGION=[[31.3,-118.45],[37.05,-109.0]];
@@ -880,7 +911,179 @@ if(APP.pwa&&'serviceWorker' in navigator)navigator.serviceWorker.register('sw.js
  el.hidden=false;el.innerHTML=`<div class="card"><h3>Install on your ${/iPad/.test(navigator.userAgent)||navigator.maxTouchPoints>1&&!/iPhone/.test(navigator.userAgent)?'iPad':'iPhone'}</h3><p>Tap the Share button, then <b>Add to Home Screen</b>. The installed app keeps your offline maps and opens full screen.</p><div class="row"><button class="btn ghost" id="iDis">Got it</button></div></div>`;
  $('iDis').onclick=()=>{el.hidden=true;try{localStorage.setItem('dirtfirst.install.dismissed','1')}catch(e){}}})();
 
-window.__df={get map(){return map},nav,tiles,setMode:m=>setMode(m),loadTracks:()=>loadTracks(),offEstimate:()=>offEstimate(),G,st,onPos:p=>onPos(p)};
+// ================= shared: modal, server, ids =================
+function modal(html,kind){$('mcard').innerHTML=html;if($('modal').hidden)modal.at=Date.now();$('modal').hidden=false;modal.kind=kind||'';$('mcard').scrollTop=0;return $('mcard')}
+function closeModal(){$('modal').hidden=true;$('mcard').innerHTML='';modal.kind='';if(modal.url){URL.revokeObjectURL(modal.url);modal.url=null}}
+$('modal').addEventListener('click',ev=>{if(Date.now()-(modal.guard||0)<450){ev.stopPropagation();ev.preventDefault()}},true);
+$('modal').onclick=ev=>{if(ev.target===$('modal')&&Date.now()-modal.at>450)closeModal()};
+const SB='https://ocrzppixgmhkasbastwo.supabase.co/rest/v1/rpc/',SBK='sb_publishable_iSzvtvqtqcxveYA6JiHimw_E0xj2gV_';
+async function rpc(fn,args){const r=await fetch(SB+fn,{method:'POST',headers:{apikey:SBK,'Content-Type':'application/json'},body:JSON.stringify(args)});
+ if(!r.ok){let m='';try{m=(await r.json()).message}catch(e){}throw new Error(m||'HTTP '+r.status)}const t=await r.text();return t?JSON.parse(t):null}
+const uuid=()=>crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^crypto.getRandomValues(new Uint8Array(1))[0]&15>>c/4).toString(16));
+const ME=(()=>{let id=ls('dirtfirst.me');if(!id){id=uuid();try{localStorage.setItem('dirtfirst.me',id)}catch(e){}}return id})();
+const ago=t=>{const s=(Date.now()-new Date(t))/1000;return s<90?'just now':s<3600?Math.round(s/60)+' min ago':s<86400*1.5?Math.round(s/3600)+' h ago':Math.round(s/86400)+' days ago'};
+const llTxt=(a,b)=>`${(+a).toFixed(5)}, ${(+b).toFixed(5)}`;
+const kindGrid=(K,sel,id)=>`<div class="kinds" id="${id}">${Object.entries(K).map(([k,[e,l]])=>`<button data-k="${k}" aria-pressed="${k===sel}"><span>${e}</span>${l}</button>`).join('')}</div>`;
+function pickKinds(el,cb){el.onclick=ev=>{const b=ev.target.closest('button');if(!b)return;el.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));cb(b.dataset.k)}}
+// route to a spot: from your GPS position if there is one, else you tap a start
+async function routeTo(lat,lon){
+ closeModal();if(st.mode!=='plan')setMode('plan');else showTab('route');
+ st.kind='ab';$('kind').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k==='ab'));$('loopopts').hidden=true;$('title').textContent='Build a route';
+ const pts=[L.latLng(lat,lon)];if(nav.pos)pts.push(L.latLng(nav.pos.lat,nav.pos.lon));
+ await ensure(tileRange(L.latLngBounds(pts),.08));
+ st.t=snap(lon,lat);st.s=nav.pos?snap(nav.pos.lon,nav.pos.lat):-1;st.fit=true;
+ if(st.s<0){map.setView([lat,lon],Math.max(map.getZoom(),13));say('Tap the map where you’re starting from',5000)}else fitRoute();
+ plan()}
+
+// ================= pins (waypoints with photos, kept on this device) =================
+const PIN_KINDS={camp:['⛺','Camp','#2f7d4f'],view:['👀','Viewpoint','#2f6fd0'],water:['💧','Water','#1d8fb5'],fuel:['⛽','Fuel','#b5651d'],hazard:['⚠️','Hazard','#d23b2f'],note:['📍','Other','#6b4fbf']};
+const idb=(()=>{let p;return()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('dirtfirst',1);r.onupgradeneeded=()=>r.result.createObjectStore('pins',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))})();
+const pinTx=async(mode,fn)=>{const d=await idb();return new Promise((res,rej)=>{const t=d.transaction('pins',mode),s=t.objectStore('pins'),q=fn(s);t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})};
+const pinsAll=()=>pinTx('readonly',s=>s.getAll()).then(a=>(a||[]).sort((x,y)=>y.id-x.id)).catch(()=>[]);
+const pinGet=id=>pinTx('readonly',s=>s.get(id));
+const pinPut=p=>pinTx('readwrite',s=>s.put(p));
+const pinDel=id=>pinTx('readwrite',s=>s.delete(id));
+const pinLayer=L.layerGroup().addTo(map);
+const pinIcon=k=>{const [e,,c]=PIN_KINDS[k]||PIN_KINDS.note;return L.divIcon({className:'',iconSize:[34,34],iconAnchor:[17,41],html:`<div class="pinmk" style="--c:${c}"><span>${e}</span></div>`})};
+async function drawPins(){const P=await pinsAll();pinLayer.clearLayers();
+ for(const p of P)L.marker([p.lat,p.lon],{icon:pinIcon(p.kind),keyboard:false,riseOnHover:true}).on('click',ev=>{L.DomEvent.stop(ev);showPin(p.id)}).addTo(pinLayer);
+ const el=$('mypins');if(!el)return;
+ el.innerHTML=P.length?`<div class="lbl">My pins</div><div class="list">${P.map(p=>`<button data-id="${p.id}"><span>${(PIN_KINDS[p.kind]||PIN_KINDS.note)[0]} ${esc(p.name||(PIN_KINDS[p.kind]||PIN_KINDS.note)[1])}<br><small>${new Date(p.id).toLocaleDateString()}${p.photo?' · photo':''}${p.note?' · '+esc(p.note.slice(0,40)):''}</small></span><small>›</small></button>`).join('')}</div>`:'';
+ el.onclick=ev=>{const b=ev.target.closest('button[data-id]');if(!b)return;const p=P.find(x=>x.id===+b.dataset.id);setTab('explore');map.setView([p.lat,p.lon],Math.max(map.getZoom(),14));showPin(p.id)};
+ $('savedEmpty').hidden=!!(P.length||loadSaved().length||loadTracks().length)}
+async function shrink(file){const url=URL.createObjectURL(file);try{const im=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
+ const k=Math.min(1,1600/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);
+ c.getContext('2d').drawImage(im,0,0,c.width,c.height);return await new Promise(res=>c.toBlob(res,'image/jpeg',.82))}finally{URL.revokeObjectURL(url)}}
+function pinForm(lat,lon,ex){
+ let kind=ex?ex.kind:'camp',photo=ex?ex.photo:null;
+ const c=modal(`<h3>${ex?'Edit pin':'Drop a pin'}</h3><p class="note" style="margin-top:0">${llTxt(lat,lon)}</p>${kindGrid(PIN_KINDS,kind,'pk')}
+ <input id="pn" class="inp" maxlength="60" placeholder="Name (optional)" value="${esc(ex&&ex.name||'')}">
+ <textarea id="pnote" class="inp" rows="2" maxlength="500" placeholder="Notes (optional)">${esc(ex&&ex.note||'')}</textarea>
+ <div id="phprev"></div><label class="btn ghost wide"><input type="file" accept="image/*" id="pph" hidden>📷 <span id="phl">${photo?'Change photo':'Add a photo'}</span></label>
+ <div class="mbtns"><button class="btn" id="pSave">Save pin</button><button class="btn ghost" id="pCancel">Cancel</button></div>
+ <p class="note">Pins and photos stay on this device.</p>`,'pin');
+ const prev=()=>{if(modal.url)URL.revokeObjectURL(modal.url);modal.url=photo?URL.createObjectURL(photo):null;$('phprev').innerHTML=photo?`<img class="photo" src="${modal.url}" alt="Pin photo">`:''};prev();
+ pickKinds($('pk'),k=>kind=k);
+ $('pph').onchange=async()=>{const f=$('pph').files[0];if(!f)return;$('phl').textContent='Adding…';try{photo=await shrink(f)}catch(e){photo=f}$('phl').textContent='Change photo';prev()};
+ $('pCancel').onclick=closeModal;
+ $('pSave').onclick=async()=>{const p={id:ex?ex.id:Date.now(),lat,lon,kind,name:$('pn').value.trim(),note:$('pnote').value.trim(),photo};
+  try{await pinPut(p)}catch(e){say('Couldn’t save the pin: storage is full.');return}closeModal();drawPins();say('Pin saved')}}
+async function showPin(id){const p=await pinGet(id);if(!p)return;const [e,l]=PIN_KINDS[p.kind]||PIN_KINDS.note;
+ const dist=nav.pos?` · ${mi(map.distance([nav.pos.lat,nav.pos.lon],[p.lat,p.lon]))} mi away`:'';
+ modal(`<h3>${e} ${esc(p.name||l)}</h3><p class="note" style="margin-top:0">${l} · saved ${new Date(p.id).toLocaleDateString()}${dist}</p>
+ ${p.photo?`<img class="photo" id="pimg" alt="Pin photo">`:''}${p.note?`<p>${esc(p.note)}</p>`:''}<p class="note">${llTxt(p.lat,p.lon)}</p>
+ <div class="mbtns"><button class="btn" id="pinGo">Route here</button><div class="mrow"><button class="btn ghost" id="pShare">Share</button><button class="btn ghost" id="pEdit">Edit</button><button class="btn ghost" id="pRep">Report</button></div><div class="mrow"><button class="btn ghost danger" id="pDel">Delete</button><button class="btn ghost" id="pClose">Close</button></div></div>`,'pin');
+ if(p.photo){modal.url=URL.createObjectURL(p.photo);$('pimg').src=modal.url}
+ $('pClose').onclick=closeModal;$('pinGo').onclick=()=>routeTo(p.lat,p.lon);$('pEdit').onclick=()=>pinForm(p.lat,p.lon,p);$('pRep').onclick=()=>reportForm(p.lat,p.lon);
+ $('pDel').onclick=async()=>{if($('pDel').dataset.sure){await pinDel(p.id);closeModal();drawPins();say('Pin deleted')}else{$('pDel').dataset.sure=1;$('pDel').textContent='Tap again to delete'}};
+ $('pShare').onclick=async()=>{const text=`${p.name||l}${p.note?' – '+p.note:''}\n${llTxt(p.lat,p.lon)}\nhttps://maps.apple.com/?ll=${p.lat},${p.lon}&q=${encodeURIComponent(p.name||l)}`;
+  try{const files=p.photo?[new File([p.photo],'pin.jpg',{type:'image/jpeg'})]:[];if(navigator.share){await navigator.share(files.length&&navigator.canShare&&navigator.canShare({files})?{text,files}:{text});return}}catch(e){if(e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(text);say('Location copied')}catch(e){}}}
+$('bPin').onclick=()=>{const c=nav.pos?{lat:nav.pos.lat,lng:nav.pos.lon}:map.getCenter();pinForm(+c.lat.toFixed(6),+c.lng.toFixed(6))};
+
+// ================= trail reports (shared with everyone) =================
+const REPORT_KINDS={open:['✅','Open, good shape','#2f7d4f'],great:['⭐','Great ride','#c99a00'],closed:['⛔','Closed','#d23b2f'],gate:['🔒','Locked gate','#8a4f2f'],washout:['🌊','Washed out','#b5651d'],mud:['🟤','Muddy','#7a5a3a'],snow:['❄️','Snow or ice','#2f6fd0'],hazard:['⚠️','Hazard','#e0700f']};
+const rptLayer=L.layerGroup().addTo(map),RQ='dirtfirst.rq';let rptSeen=new Map(),rptBox=null,rptAt=0;
+const rptIcon=k=>{const [e,,c]=REPORT_KINDS[k]||REPORT_KINDS.hazard;return L.divIcon({className:'',iconSize:[28,28],iconAnchor:[14,14],html:`<div class="rptmk" style="--c:${c}">${e}</div>`})};
+function drawReport(r){if(rptSeen.has(r.id))return;const m=L.marker([r.lat,r.lon],{icon:rptIcon(r.kind),keyboard:false}).on('click',ev=>{L.DomEvent.stop(ev);showReport(r)});rptSeen.set(r.id,m);if(st.show.reports!==false)m.addTo(rptLayer)}
+async function loadReports(force){
+ if(st.show.reports===false||map.getZoom()<9)return;const b=map.getBounds().pad(.5);
+ if(!force&&rptBox&&rptBox.contains(map.getBounds())&&Date.now()-rptAt<120000)return;
+ try{const R_=await rpc('offroad_reports_in',{p_s:b.getSouth(),p_w:b.getWest(),p_n:b.getNorth(),p_e:b.getEast(),p_days:60});rptBox=b;rptAt=Date.now();for(const r of R_)drawReport(r);flushReports()}catch(e){}}
+let rptT=null;map.on('moveend',()=>{clearTimeout(rptT);rptT=setTimeout(loadReports,700)});
+function showReport(r){const [e,l]=REPORT_KINDS[r.kind]||REPORT_KINDS.hazard;
+ modal(`<h3>${e} ${l}</h3><p class="note" style="margin-top:0">Reported ${ago(r.created_at)}${r.rig?' by a '+R.RIGS[r.rig].label.toLowerCase()+' rider':''}${r.pending?' · waiting for signal to post':''}</p>${r.note?`<p>${esc(r.note)}</p>`:''}
+ <p class="note">Rider reports aren’t verified. Check closures with the land manager.</p><div class="mbtns"><button class="btn" id="rRoute">Route here</button><button class="btn ghost" id="rClose">Close</button></div>`,'report');
+ $('rClose').onclick=closeModal;$('rRoute').onclick=()=>routeTo(r.lat,r.lon)}
+function reportForm(lat,lon,what){let kind=null;
+ modal(`<h3>Report trail condition</h3><p class="note" style="margin-top:0">${what?esc(what)+' · ':''}${llTxt(lat,lon)}. Everyone using the app will see this.</p>${kindGrid(REPORT_KINDS,null,'rk')}
+ <textarea id="rnote" class="inp" rows="2" maxlength="280" placeholder="Details (optional): what you saw, which direction"></textarea>
+ <div class="mbtns"><button class="btn" id="rPost" disabled>Post report</button><button class="btn ghost" id="rCancel">Cancel</button></div>`,'report');
+ pickKinds($('rk'),k=>{kind=k;$('rPost').disabled=false});$('rCancel').onclick=closeModal;
+ $('rPost').onclick=async()=>{const r={p_reporter:ME,p_lat:+lat.toFixed(6),p_lon:+lon.toFixed(6),p_kind:kind,p_note:$('rnote').value.trim(),p_rig:st.rig};$('rPost').disabled=true;$('rPost').textContent='Posting…';
+  try{const id=await rpc('offroad_report_add',r);drawReport({id,lat:r.p_lat,lon:r.p_lon,kind,note:r.p_note,rig:r.p_rig,created_at:new Date().toISOString()});closeModal();say('Report posted. Thanks!')}
+  catch(e){if(/Too many/.test(e.message)){say(e.message);closeModal();return}
+   const q=JSON.parse(ls(RQ)||'[]');q.push(r);try{localStorage.setItem(RQ,JSON.stringify(q))}catch(_){}
+   drawReport({id:'q'+Date.now(),lat:r.p_lat,lon:r.p_lon,kind,note:r.p_note,rig:r.p_rig,created_at:new Date().toISOString(),pending:true});closeModal();say('No signal: the report will post when you’re back in range',5000)}}}
+async function flushReports(){const q=JSON.parse(ls(RQ)||'[]');if(!q.length)return;const left=[];
+ for(const r of q){try{await rpc('offroad_report_add',r)}catch(e){if(!/Too many|violates/.test(e.message))left.push(r)}}
+ try{localStorage.setItem(RQ,JSON.stringify(left))}catch(e){}if(left.length<q.length){rptAt=0;loadReports(true)}}
+addEventListener('online',()=>flushReports());
+
+// ================= long-press the map =================
+const lp={t:null,x:0,y:0,fired:false},mc=map.getContainer();
+mc.addEventListener('pointerdown',e=>{if(e.target.closest('.leaflet-marker-icon')||!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0)){clearTimeout(lp.t);lp.t=null;return}
+ lp.x=e.clientX;lp.y=e.clientY;lp.fired=false;clearTimeout(lp.t);
+ lp.t=setTimeout(()=>{lp.t=null;lp.fired=true;const r=mc.getBoundingClientRect();pressMenu(map.containerPointToLatLng([lp.x-r.left,lp.y-r.top]))},550)},true);
+mc.addEventListener('pointermove',e=>{if(lp.t&&Math.hypot(e.clientX-lp.x,e.clientY-lp.y)>10){clearTimeout(lp.t);lp.t=null}},true);
+for(const t of ['pointerup','pointercancel'])mc.addEventListener(t,()=>{clearTimeout(lp.t);lp.t=null},true);
+map.on('zoomstart movestart',()=>{clearTimeout(lp.t);lp.t=null;});
+mc.addEventListener('contextmenu',e=>e.preventDefault());
+function pressMenu(ll){buzz(25);modal.guard=Date.now();const lat=+ll.lat.toFixed(6),lon=+ll.lng.toFixed(6);
+ modal(`<h3>This spot</h3><p class="note" style="margin-top:0">${llTxt(lat,lon)}${nav.pos?` · ${mi(map.distance([nav.pos.lat,nav.pos.lon],ll))} mi from you`:''}</p>
+ <div class="mbtns"><button class="btn" id="mRoute">Route here</button><button class="btn ghost" id="mPin">📍 Drop a pin</button><button class="btn ghost" id="mRep">Report trail condition</button><button class="btn ghost" id="mCopy">Copy coordinates</button><button class="btn ghost" id="mClose">Cancel</button></div>`,'press');
+ $('mRoute').onclick=()=>routeTo(lat,lon);$('mPin').onclick=()=>pinForm(lat,lon);$('mRep').onclick=()=>reportForm(lat,lon);$('mClose').onclick=closeModal;
+ $('mCopy').onclick=async()=>{try{await navigator.clipboard.writeText(`${lat}, ${lon}`);say('Copied')}catch(e){}closeModal()}}
+
+// ================= group rides (share a code, see each other live) =================
+const grp={code:null,name:ls('dirtfirst.name')||'',timer:null,riders:[],layer:L.layerGroup().addTo(map),err:false,mk:new Map()};
+const CODE_A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',newCode=()=>[...crypto.getRandomValues(new Uint8Array(6))].map(x=>CODE_A[x%32]).join('');
+const normCode=c=>(c||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const validCode=c=>/^[A-HJ-NP-Z2-9]{6}$/.test(c);
+const hue=id=>{let h=0;for(const ch of id)h=(h*31+ch.charCodeAt(0))%360;return h};
+const fmtCode=c=>c.slice(0,3)+' '+c.slice(3);
+const compass=d=>['N','NE','E','SE','S','SW','W','NW'][Math.round(((d%360)+360)%360/45)%8];
+function riderIcon(r){const stale=r.age_s>180,c=stale?'#8b8378':`hsl(${hue(r.rider_id)} 70% 42%)`;
+ return L.divIcon({className:'',iconSize:[24,24],iconAnchor:[12,12],html:`<div class="ridermk${stale?' stale':''}" style="--c:${c}"><i>${r.hdg!=null&&r.spd>1.5&&!stale?`<b style="transform:rotate(${Math.round(r.hdg)}deg)"></b>`:''}</i><span>${esc(r.name)}${stale?' · '+Math.round(r.age_s/60)+'m':''}</span></div>`})}
+function drawRiders(){const seen=new Set();
+ for(const r of grp.riders){seen.add(r.rider_id);let m=grp.mk.get(r.rider_id);
+  if(!m){m=L.marker([r.lat,r.lon],{icon:riderIcon(r),keyboard:false,zIndexOffset:500}).on('click',ev=>{L.DomEvent.stop(ev);openGroup()}).addTo(grp.layer);grp.mk.set(r.rider_id,m)}
+  else{m.setLatLng([r.lat,r.lon]);m.setIcon(riderIcon(r))}}
+ for(const [id,m] of grp.mk)if(!seen.has(id)){grp.layer.removeLayer(m);grp.mk.delete(id)}
+ const b=$('gBadge');b.textContent=grp.code?(grp.err?'!':String(grp.riders.length)):'';b.hidden=!grp.code;$('bGroup').setAttribute('aria-pressed',!!grp.code);
+ if(modal.kind==='group')renderGroupList()}
+async function groupTick(){if(!grp.code||document.visibilityState==='hidden')return;const p=nav.pos;
+ try{const R_=await rpc('offroad_ride_ping',{p_code:grp.code,p_rider:ME,p_name:grp.name||'Rider',p_rig:st.rig,p_lat:p?p.lat:null,p_lon:p?p.lon:null,p_hdg:p&&p.hdg!=null&&!isNaN(p.hdg)?p.hdg:null,p_spd:p&&p.spd!=null&&!isNaN(p.spd)?p.spd:null});
+  grp.err=false;grp.riders=R_.filter(r=>r.rider_id!==ME);grp.at=Date.now()}catch(e){grp.err=true}drawRiders()}
+function joinRide(code,name){grp.code=code;grp.name=name;try{localStorage.setItem('dirtfirst.ride',code);localStorage.setItem('dirtfirst.name',name)}catch(e){}
+ gpsStart();clearInterval(grp.timer);grp.timer=setInterval(groupTick,5000);groupTick();openGroup()}
+function leaveRide(){const c=grp.code;clearInterval(grp.timer);grp.timer=null;grp.code=null;grp.riders=[];try{localStorage.removeItem('dirtfirst.ride')}catch(e){}drawRiders();rpc('offroad_ride_leave',{p_code:c,p_rider:ME}).catch(()=>{});closeModal();say('You left the group ride')}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&grp.code)groupTick()});
+function renderGroupList(){const el=$('gList');if(!el)return;const me=nav.pos;
+ el.innerHTML=grp.riders.length?grp.riders.map(r=>{let w='';if(me){const d=map.distance([me.lat,me.lon],[r.lat,r.lon]),br=Math.atan2((r.lon-me.lon)*Math.cos(me.lat*Math.PI/180),r.lat-me.lat)*180/Math.PI;w=` · ${d<160?Math.round(d*3.28)+' ft':mi(d)+' mi'} ${compass(br)}`}
+  return `<button data-id="${r.rider_id}"><span><i class="gdot" style="--c:${r.age_s>180?'#8b8378':`hsl(${hue(r.rider_id)} 70% 42%)`}"></i>${esc(r.name)}<br><small>${R.RIGS[r.rig]?R.RIGS[r.rig].label:''}${w} · ${r.age_s<60?'live':ago(Date.now()-r.age_s*1000)}</small></span><small>Show ›</small></button>`}).join('')
+  :`<p class="note">No one else yet. Share the code: riders show up here once they join and have a GPS fix.</p>`;
+ el.onclick=ev=>{const b=ev.target.closest('button[data-id]');if(!b)return;const r=grp.riders.find(x=>x.rider_id===b.dataset.id);closeModal();if(nav.follow){nav.follow=false;locBtn()}map.setView([r.lat,r.lon],Math.max(map.getZoom(),14))};
+ const s=$('gStat');if(s)s.textContent=grp.err?'No signal: showing last known positions':grp.at?'Updated '+ago(grp.at):'Connecting…'}
+function openGroup(prefill){
+ if(grp.code){modal(`<h3>Group ride</h3><div class="gcode">${fmtCode(grp.code)}</div><p class="note" style="text-align:center;margin-top:2px">Riders join with this code · <span id="gStat"></span></p>
+  <div class="mrow"><button class="btn" id="gInv">Invite riders</button><button class="btn ghost" id="gAll">Show everyone</button></div>
+  <div class="lbl">Riders</div><div class="list" id="gList"></div>
+  <p class="note">Your position is shared with the group every few seconds while the app is open, and drops off after 30 minutes. Riding as <b>${esc(grp.name)}</b>.</p>
+  <div class="mbtns"><button class="btn ghost danger" id="gLeave">Leave group ride</button><button class="btn ghost" id="gClose">Close</button></div>`,'group');
+  renderGroupList();$('gClose').onclick=closeModal;$('gLeave').onclick=leaveRide;
+  $('gAll').onclick=()=>{const pts=grp.riders.map(r=>[r.lat,r.lon]);if(nav.pos)pts.push([nav.pos.lat,nav.pos.lon]);closeModal();if(pts.length){if(nav.follow){nav.follow=false;locBtn()}map.fitBounds(pts,{padding:[60,60],maxZoom:15})}};
+  $('gInv').onclick=async()=>{const url=location.origin+location.pathname+'?ride='+grp.code,text=`Join my group ride on Dirt-first. Code ${fmtCode(grp.code)}`;
+   try{if(navigator.share){await navigator.share({title:'Join my ride',text,url});return}}catch(e){if(e.name==='AbortError')return}
+   try{await navigator.clipboard.writeText(text+'\n'+url);say('Invite link copied')}catch(e){}};
+  return}
+ modal(`<h3>Group ride</h3><p class="note" style="margin-top:0">See your crew on the map live. No account needed.</p>
+ <input id="gName" class="inp" maxlength="24" placeholder="Your name" value="${esc(grp.name)}">
+ <div class="mbtns"><button class="btn" id="gNew">Start a group ride</button></div>
+ <div class="lbl" style="text-align:center">or join one</div>
+ <div class="mrow"><input id="gCode" class="inp code" maxlength="7" placeholder="CODE" autocapitalize="characters" autocomplete="off" value="${esc(prefill||'')}"><button class="btn ghost" id="gJoin">Join</button></div>
+ <div class="mbtns"><button class="btn ghost" id="gClose">Close</button></div>`,'group-start');
+ const nm=()=>{const n=$('gName').value.trim();if(!n){$('gName').focus();say('Add your name so the group knows who you are');return null}return n};
+ $('gClose').onclick=closeModal;$('gNew').onclick=()=>{const n=nm();if(n)joinRide(newCode(),n)};
+ $('gJoin').onclick=()=>{const n=nm();if(!n)return;const c=normCode($('gCode').value);if(!validCode(c)){say('Codes are 6 letters and numbers');return}joinRide(c,n)};
+ if(prefill)setTimeout(()=>$('gName').focus(),100)}
+$('bGroup').onclick=()=>openGroup();
+// resume a ride after the app reloads, or join from an invite link
+(()=>{const saved=ls('dirtfirst.ride');if(saved&&validCode(saved)){grp.code=saved;gpsStart();grp.timer=setInterval(groupTick,5000);setTimeout(groupTick,1500)}
+ const q=new URLSearchParams(location.search).get('ride');if(q){history.replaceState(null,'',location.pathname);const c=normCode(q);if(validCode(c)&&c!==grp.code)setTimeout(()=>openGroup(c),900)}})();
+drawPins();
+
+window.__df={showInfo:(i,l)=>showInfo(i,l),get map(){return map},nav,tiles,setMode:m=>setMode(m),loadTracks:()=>loadTracks(),offEstimate:()=>offEstimate(),G,st,onPos:p=>onPos(p)};
 let lastTap=null;
 function tapEdge(ev,id){
  if(st.mode==='plan')return; // map click handles planning
@@ -895,12 +1098,14 @@ function showInfo(id,ll){
  const el=e.elev?`${ft(Math.min(...e.elev))}–${ft(Math.max(...e.elev))} ft`:'';
  $('info').innerHTML=`<div class="card"><h3>${esc(e.name||'Unnamed route')}</h3><p><span class="dtag d${e.diff}">${R.DIFF[e.diff]}</span> ${KIND[e.kind]} · ${mi(e.len)} mi segment · ${esc(e.src)}</p>
  <p>Steepest pitch about ${e.grade}%${el?' · elevation '+el:''} · suggested build: ${need}${hard?` <span class="no">(harder than your ${R.BUILDS[st.build].label.toLowerCase()} build)</span>`:''}</p><p>${esc(e.rule)}</p><p>${who}</p>
- <div class="row"><button class="btn" id="iFrom">Route from here</button><button class="btn ghost" id="iClose">Close</button></div></div>`;
+ <div class="row"><button class="btn" id="iFrom">Route from here</button><button class="btn ghost" id="iRep">Report condition</button><button class="btn ghost" id="iClose">Close</button></div></div>`;
+ {const at=ll||L.latLng(e.geom[Math.floor(e.geom.length/2)]);$('iRep').onclick=()=>reportForm(at.lat,at.lng,e.name||'Unnamed route')}
  $('iClose').onclick=()=>{$('info').innerHTML='';$('exHint').hidden=false;lastTap=null;if(hl){map.removeLayer(hl);hl=null}};
  $('iFrom').onclick=()=>{const n=e.a;if(hl){map.removeLayer(hl);hl=null}setMode('plan');st.s=okNode(n)?n:snap(...G.nodes[n]);st.t=-1;plan()};
  $('exHint').hidden=true;
 }
 map.on('click',ev=>{
+ if(lp.fired){lp.fired=false;return}
  if($('layers').style.display==='block'){$('layers').style.display='none';$('bLayers').setAttribute('aria-pressed',false);return}
  if($('results').style.display==='block'){$('results').style.display='none';$('q').blur();return}
  if(st.mode!=='plan'||!META)return;
@@ -916,6 +1121,7 @@ const tog=(id,fn)=>$(id).onchange=fn;
 tog('lLand',()=>{st.show.land=$('lLand').checked;if(st.show.land){map.addLayer(landLayer);updateView()}else{landLayer.clearLayers();map.removeLayer(overLand)}});
 tog('lOhv',()=>{st.show.ohv=$('lOhv').checked;st.show.ohv?map.addLayer(ohvLayer):map.removeLayer(ohvLayer)});
 tog('lClosed',()=>{st.show.closed=$('lClosed').checked;restyle()});
+tog('lRep',()=>{st.show.reports=$('lRep').checked;if(st.show.reports){for(const m of rptSeen.values())m.addTo(rptLayer);loadReports()}else rptLayer.clearLayers()});
 tog('lHard',()=>{st.show.hard=$('lHard').checked;restyle()});
 document.querySelectorAll('input[name=base]').forEach(r=>r.onchange=()=>setBase(r.value));
 $('bBase').onclick=()=>setBase(basemap==='sat'?'terrain':'sat');

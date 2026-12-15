@@ -1,5 +1,5 @@
 // Dirt-first service worker: app shell offline, cache-first map data, user-downloaded areas.
-const VER = '2026-12-15b';
+const VER = '2026-12-15c';
 const SHELL = 'dirtfirst-shell-' + VER, RUNTIME = 'dirtfirst-runtime-v1', OFF = 'dirtfirst-offline-v1';
 const SHELL_FILES = ['./', 'index.html', 'router.js', 'vendor/leaflet.min.js', 'vendor/leaflet.min.css', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'data/index.json', 'data/overview.json'];
