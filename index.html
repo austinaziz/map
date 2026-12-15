@@ -79,6 +79,7 @@ button,input{font:inherit;color:inherit}
 <button id="bBase" aria-label="Switch to satellite"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="m3 15 5-5 5 5 3-3 5 5"/><circle cx="16" cy="8" r="1.6"/></svg></button>
 <button id="bPlus" aria-label="Zoom in"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path d="M12 5v14M5 12h14"/></svg></button>
 <button id="bMinus" aria-label="Zoom out"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.4"><path d="M5 12h14"/></svg></button>
+<button id="bRec" aria-label="Record my track" aria-pressed="false"><svg width="22" height="22" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2"/><circle class="dot" cx="12" cy="12" r="4.5" fill="#d23b2f"/></svg></button>
 <button id="bHome" aria-label="Show whole region"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 </div>
 <div id="layers">
@@ -96,14 +97,6 @@ button,input{font:inherit;color:inherit}
 <span style="display:flex;gap:6px;align-items:center"><span class="sw" style="--c:var(--tribal)"></span>Tribal</span>
 <span style="display:flex;gap:6px;align-items:center"><span class="sw" style="--c:var(--pvt)"></span>Private / unknown</span>
 </div>
-<h3 style="margin-top:14px">Offline maps</h3>
-<p style="margin:0 0 6px;font-size:13px;color:var(--mute)">Saves trails, land, terrain and (optionally) satellite for the area on screen so the map and routing work with no signal.</p>
-<label><input type="checkbox" id="oSat" checked>Include satellite imagery</label>
-<div id="oEst" style="font-size:13px;color:var(--mute)"></div>
-<button class="btn" id="oGo" style="width:100%;margin-top:6px">Download this area</button>
-<div id="oProg" style="font-size:13px;margin-top:6px"></div>
-<div id="oList" class="list"></div>
-<div id="oUse" style="font-size:12px;color:var(--mute);margin-top:6px"></div>
 </div>
 <div class="toast" id="toast"></div>
 <div id="navbar" hidden><div class="nvic" id="nvIco" aria-hidden="true"></div><div class="nvtx"><b id="nvA">—</b><span id="nvB"></span></div><button class="btn ghost" id="nvRe" hidden>Reroute</button></div>
@@ -120,15 +113,6 @@ button,input{font:inherit;color:inherit}
 <div id="gpsbar" hidden></div>
 
 <style>
-.sheet{position:fixed;z-index:820;left:0;right:0;bottom:0;background:var(--card);border-radius:18px 18px 0 0;box-shadow:0 -2px 14px #0003;padding:0 16px max(14px,env(safe-area-inset-bottom));max-height:56vh;overflow:auto;transition:max-height .2s}
-.sheet.min{max-height:236px;overflow:hidden}
-.grab{display:block;width:100%;height:26px;border:0;background:none;cursor:pointer;position:sticky;top:0;background:var(--card);z-index:1}
-.grab::after{content:"";display:block;width:44px;height:5px;border-radius:3px;background:var(--line);margin:9px auto 0}
-@media(min-width:700px){.sheet,.sheet.min{left:max(12px,env(safe-area-inset-left));right:auto;top:max(12px,env(safe-area-inset-top));bottom:max(12px,env(safe-area-inset-bottom));width:var(--pw);min-width:330px;border-radius:16px;max-height:none;overflow:auto;padding-top:14px}.grab{display:none}
- body.hide .sheet{transform:translateX(calc(-100% - 24px))}.sheet{transition:transform .2s}}
-#bHide{display:none}#bShow{display:none}
-@media(min-width:700px){#bHide{display:grid}body.hide #bShow{display:flex}}
-#bShow{position:fixed;z-index:820;left:max(12px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));align-items:center;gap:8px;height:52px;padding:0 18px;border:0;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:700;box-shadow:var(--shadow);cursor:pointer}
 .ib{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:none;place-items:center;cursor:pointer;flex:none}
 @media(pointer:coarse){.seg button{min-height:52px}.chips button{min-height:46px}.fab button{width:54px;height:54px}}
 .prof{width:100%;height:96px;display:block;margin-top:8px}
@@ -190,15 +174,67 @@ input[type=range]{width:100%;height:40px;accent-color:var(--route);margin:0}
 .nf .ap{font-size:15px;margin-left:2px}
 body.navigating .leaflet-net-pane{opacity:.45}body.navigating .leaflet-land-pane{opacity:.7}
 .btn.end{background:var(--off);min-height:52px;padding:8px 20px;font-size:17px;flex:none}
+
+/* ---- tabs + panes (phone) ---- */
+:root{--tabh:60px;--sb:env(safe-area-inset-bottom)}
+#sheet{position:fixed;inset:0;z-index:820;pointer-events:none}
+.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);box-shadow:0 -1px 0 var(--line),0 -4px 14px #0002;padding:0 max(4px,env(safe-area-inset-right)) var(--sb) max(4px,env(safe-area-inset-left));pointer-events:auto;z-index:3}
+.tabs button[role=tab]{flex:1;height:var(--tabh);border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;font-weight:600;color:var(--mute);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.tabs button[aria-selected=true]{color:var(--route)}
+.tabs #bHide{display:none}
+.pane{display:none;pointer-events:auto}
+body[data-tab=explore] #pExplore,body[data-tab=route] #pRoute,body[data-tab=trails] #pTrails,body[data-tab=saved] #pSaved,body[data-tab=rig] #pRig,body.details #pDetails{display:block}
+#pExplore,#pRoute{position:fixed;left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));bottom:calc(var(--tabh) + var(--sb) + 10px)}
+#pExplore{pointer-events:none}#pExplore>*{pointer-events:auto}#pExplore .hint{display:none}
+#pExplore .card{background:var(--card);box-shadow:0 4px 18px #0003;border:0;margin:0;max-height:52vh;overflow:auto}
+#pRoute{background:var(--card);border-radius:18px;box-shadow:0 4px 18px #0003;padding:12px 14px;max-height:calc(100% - 200px);overflow:auto}
+.page{position:fixed;left:0;right:0;top:0;bottom:calc(var(--tabh) + var(--sb));background:var(--bg);overflow:auto;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 24px max(16px,env(safe-area-inset-left));overscroll-behavior:contain}
+#pDetails{z-index:4;bottom:0;padding-bottom:max(20px,env(safe-area-inset-bottom))}
+.phead{display:flex;align-items:center;gap:8px;margin:4px 0 6px}.phead h2{margin:0;font:700 30px/1.1 "Barlow Condensed",sans-serif;flex:1}
+.back{display:grid}
+.rhead{display:flex;align-items:center;gap:8px;margin-bottom:10px}.rhead h2{margin:0;font:700 22px/1 "Barlow Condensed",sans-serif;flex:1}.rhead .ib{display:grid;width:40px;height:40px}
+.seg.two{grid-template-columns:1fr 1fr}
+.dirtrow{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute);margin-top:6px}.dirtrow input{flex:1}.dirtrow span:last-child{min-width:64px;text-align:right}
+#sum .big{margin-top:6px}.loopline{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;margin-top:2px}.loopline .btn{min-height:38px;padding:4px 12px}
+#sum .bar{margin:6px 0 2px}
+@media(max-width:699px){#bPlus,#bMinus,#bHome{display:none}}#sum .big b{font-size:34px}
+.sumrow{display:flex;gap:8px;margin-top:10px}.sumrow .btn{flex:1;min-height:48px}.sumrow .btn.ghost{flex:0 0 auto}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:15px;margin-top:6px}.chk input{width:22px;height:22px;accent-color:var(--route)}
+.chk[hidden]{display:none}
+.hint{font-size:14px;color:var(--mute);margin:4px 0}
+#bShow{display:none}
+#rigchip{position:fixed;z-index:800;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));height:48px;border:0;border-radius:999px;background:var(--card);box-shadow:var(--shadow);padding:0 14px;font-weight:700;font-size:14px;cursor:pointer;display:flex;align-items:center;gap:6px}
+#rigchip small{font-weight:500;color:var(--mute)}
+.top{right:calc(max(12px,env(safe-area-inset-right)) + 128px)}
+body:not([data-tab=explore]):not([data-tab=route]) #rigchip{display:none}
+#recinfo{position:fixed;z-index:790;left:max(12px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 100px);background:#d23b2f;color:#fff;border-radius:999px;padding:6px 12px;font-size:14px;font-weight:700;box-shadow:var(--shadow)}
+#recinfo:empty{display:none}#recinfo.msg{background:var(--ink);color:var(--bg)}
+#bRec[aria-pressed=true]{background:#d23b2f}#bRec[aria-pressed=true] svg circle{stroke:#fff}#bRec[aria-pressed=true] .dot{fill:#fff;animation:pulse 1.4s infinite}
+@keyframes pulse{50%{opacity:.35}}
+body.navigating #sheet,body.navigating #rigchip{display:none!important}
+/* ---- iPad / wide: side panel with tabs on top ---- */
+@media(min-width:700px){
+ #sheet{inset:auto;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));bottom:max(12px,env(safe-area-inset-bottom));width:var(--pw);min-width:330px;background:var(--card);border-radius:16px;box-shadow:var(--shadow);overflow:auto;pointer-events:auto;padding:0 16px 16px;transition:transform .2s}
+ body.hide #sheet{transform:translateX(calc(-100% - 24px))}
+ .tabs{position:sticky;top:0;left:auto;right:auto;margin:0 -16px 12px;padding:4px 6px 0;box-shadow:0 1px 0 var(--line);border-radius:16px 16px 0 0}
+ .tabs button[role=tab]{height:58px}.tabs #bHide{display:grid;align-self:center;width:40px;height:40px;margin-left:4px}
+ #pExplore,#pRoute,.page,#pDetails{position:static;background:none;box-shadow:none;padding:0;max-height:none;overflow:visible;border-radius:0}
+ #pExplore .hint{display:block}#pExplore .card{box-shadow:none;border:1px solid var(--line);margin-top:10px;max-height:none}
+ .page .phead,#pDetails .phead{display:none}
+ body[data-tab=route] #pDetails{display:block}body:not([data-tab=route]) #pDetails{display:none}
+ #bDetails{display:none}
+ #stats>.big:first-child,#stats>.big:first-child+.bar{display:none}
+ body.hide #bShow{display:flex}
+ #bShow{position:fixed;z-index:820;left:max(12px,env(safe-area-inset-left));bottom:max(16px,env(safe-area-inset-bottom));align-items:center;gap:8px;height:52px;padding:0 18px;border:0;border-radius:999px;background:var(--ink);color:var(--bg);font-weight:700;box-shadow:var(--shadow);cursor:pointer}
+ .top{right:calc(max(12px,env(safe-area-inset-right)) + 140px)}
+ #recinfo{left:calc(var(--pw) + 24px)}body.hide #recinfo{left:12px}
+}
 #bRecenter{position:fixed;z-index:831;left:50%;transform:translateX(-50%);bottom:calc(max(12px,env(safe-area-inset-bottom)) + 92px);display:flex;align-items:center;gap:8px;height:48px;padding:0 20px;border:0;border-radius:999px;background:var(--card);color:var(--route);font-weight:700;font-size:16px;box-shadow:0 3px 14px #0004;cursor:pointer}
-body:not(.navigating) #bRecenter{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 250px)}
+body:not(.navigating) #bRecenter{bottom:calc(var(--tabh) + var(--sb) + 16px)}
 @media(min-width:700px){body:not(.navigating) #bRecenter{bottom:24px;left:calc(50% + var(--pw)/2)}}
 @media(min-width:700px){#navbar{left:50%;right:auto;transform:translateX(-50%);width:min(560px,calc(100% - 140px))}#nvNext{left:calc(50% - min(560px,calc(100% - 140px))/2 + 14px)}#navfoot{left:50%;right:auto;transform:translateX(-50%);width:min(620px,calc(100% - 40px));bottom:max(12px,env(safe-area-inset-bottom));border-radius:20px;padding:12px 14px}#bRecenter{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 100px)}}
-body.navigating .top,body.navigating .sheet,body.navigating #bShow,body.navigating #gpsbar,body.navigating #layers,body.navigating #bLayers,body.navigating #bHome,body.navigating #bLoc,body.navigating .toast{display:none!important}
+body.navigating .top,body.navigating #bShow,body.navigating #gpsbar,body.navigating #layers,body.navigating #bLayers,body.navigating #bHome,body.navigating #bLoc,body.navigating .toast{display:none!important}
 body.navigating .fab{top:calc(max(10px,env(safe-area-inset-top)) + 128px)}
-.sheet.full{max-height:calc(100% - max(12px,env(safe-area-inset-top)) - 64px)}
-.sheet.dragging{transition:none!important}
-.grab{touch-action:none}.hdr{touch-action:none}
 .toast{animation:tin .18s ease-out}@keyframes tin{from{opacity:0;transform:translate(-50%,-6px)}}
 #gpsbar{position:fixed;z-index:790;left:max(12px,env(safe-area-inset-left));top:calc(max(12px,env(safe-area-inset-top)) + 58px);background:var(--card);border-radius:999px;box-shadow:var(--shadow);padding:6px 12px;font-size:14px;font-weight:600}
 #gpsbar[hidden]{display:none}
@@ -214,31 +250,74 @@ body.navigating .fab{top:calc(max(10px,env(safe-area-inset-top)) + 128px)}
 .permits li{margin:3px 0}.permits ul{margin:0;padding-left:18px}
 #install .card{background:light-dark(#eef3fc,#1b2333);border-color:transparent}.no{color:var(--off);font-weight:700}.mid{color:light-dark(#9a5b00,#f0b45a);font-weight:700}
 </style>
-<section class="sheet min" id="sheet" aria-label="Route builder">
-<button class="grab" id="grab" aria-label="Expand or collapse panel" aria-expanded="false"></button>
-<div class="hdr"><h2 id="title">Explore trails</h2><button class="btn" id="bBuild">Build route</button><button class="ib" id="bHide" aria-label="Hide panel"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m15 6-6 6 6 6"/></svg></button></div>
-<div class="seg" id="rigs"></div>
-<div class="seg" id="builds" style="margin-top:8px"></div>
-<label id="platedRow" hidden style="display:flex;align-items:center;gap:10px;min-height:40px;font-size:15px;margin-top:4px"><input type="checkbox" id="plated" style="width:20px;height:20px;accent-color:var(--route)">My side-by-side is street legal (plated)</label>
+<section class="panel" id="sheet" aria-label="App panel">
+<nav class="tabs" id="tabs" role="tablist">
+<button role="tab" data-tab="explore" aria-selected="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/></svg><span>Map</span></button>
+<button role="tab" data-tab="route" aria-selected="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="5" r="2.2"/><path d="M8 19h7.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H16"/></svg><span>Route</span></button>
+<button role="tab" data-tab="trails" aria-selected="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Trails</span></button>
+<button role="tab" data-tab="saved" aria-selected="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12v18l-6-4-6 4z"/></svg><span>Saved</span></button>
+<button role="tab" data-tab="rig" aria-selected="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 15v-3l2-5h9l3 5h3a1 1 0 0 1 1 1v2"/><circle cx="7" cy="16" r="2.3"/><circle cx="17" cy="16" r="2.3"/></svg><span>Vehicle</span></button>
+<button class="ib" id="bHide" aria-label="Hide panel"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m15 6-6 6 6 6"/></svg></button>
+</nav>
+
+<div class="pane" id="pExplore">
+<p class="hint" id="exHint">Tap any trail to see who can drive it, how hard it is and the land it crosses.</p>
 <div id="info"></div>
-<div id="planner" hidden>
-<div class="seg two" id="kind" style="margin-top:12px"><button data-k="ab" aria-pressed="true">A to B</button><button data-k="loop" aria-pressed="false">Loop</button></div>
-<div id="loopopts" hidden><div class="lbl">Time on the trail</div><div class="seg" id="hrs" style="grid-template-columns:repeat(4,minmax(0,1fr))"><button data-h="1" aria-pressed="false">1 h</button><button data-h="2" aria-pressed="true">2 h</button><button data-h="3" aria-pressed="false">3 h</button><button data-h="4" aria-pressed="false">4 h</button></div></div>
-<div class="row" style="display:flex;gap:8px;margin-top:10px"><button class="btn ghost" id="bFromMe">Start from my location</button></div>
-<div class="lbl">Route preference</div>
-<input type="range" id="dirt" min="0" max="100" value="100" aria-label="Dirt preference">
-<div class="slide"><span>Shortest legal</span><span id="dirtv">Max dirt</span></div>
-<div id="stats" aria-live="polite"></div>
 </div>
-<div id="install" hidden></div>
-<div id="explore"><div class="row" style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn ghost" id="bRec">Record my track</button></div><div id="recinfo"></div>
-<div class="lbl" id="tivl">Trails in view</div><div class="list" id="tiv"></div>
-<div id="mine"></div></div>
+
+<div class="pane" id="pRoute">
+<div class="rhead"><h2 id="title">Build a route</h2><button class="ib" id="bFromMe" aria-label="Start from my location" title="Start from my location"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"><path d="M21 3 3 10.5l7.5 3 3 7.5z"/></svg></button><button class="ib" id="bClear" aria-label="Clear route" title="Clear route"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+<div class="seg two" id="kind"><button data-k="ab" aria-pressed="true">A to B</button><button data-k="loop" aria-pressed="false">Loop</button></div>
+<div id="loopopts" hidden><div class="seg" id="hrs" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:8px"><button data-h="1" aria-pressed="false">1 h</button><button data-h="2" aria-pressed="true">2 h</button><button data-h="3" aria-pressed="false">3 h</button><button data-h="4" aria-pressed="false">4 h</button></div></div>
+<div class="dirtrow"><span>Shortest</span><input type="range" id="dirt" min="0" max="100" value="100" aria-label="Dirt preference"><span id="dirtv">Max dirt</span></div>
+<div id="sum" aria-live="polite"></div>
+</div>
+
+<div class="pane page" id="pDetails">
+<div class="phead"><button class="ib back" id="dBack" aria-label="Back to map"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m15 6-6 6 6 6"/></svg></button><h2>Route details</h2></div>
+<div id="stats"></div>
+</div>
+
+<div class="pane page" id="pTrails">
+<div class="phead"><h2>Trails</h2></div>
 <div class="lbl">Try a trip</div>
 <div class="chips" id="trips"></div>
+<div class="lbl" id="tivl">Biggest trails on the map</div><div class="list" id="tiv"></div>
+<p class="note" id="tivnone" hidden>Move or zoom the map to an area with trails.</p>
+</div>
+
+<div class="pane page" id="pSaved">
+<div class="phead"><h2>Saved</h2></div>
+<div id="mine"></div>
+<p class="note" id="savedEmpty">Routes you save and tracks you record show up here.</p>
+<div class="lbl">Offline maps</div>
+<div class="card" style="margin-top:0">
+<p style="margin:0 0 6px;font-size:13px;color:var(--mute)">Saves trails, land, terrain and (optionally) satellite for the area showing on the map so the map and routing work with no signal.</p>
+<label><input type="checkbox" id="oSat" checked>Include satellite imagery</label>
+<div id="oEst" style="font-size:13px;color:var(--mute)"></div>
+<button class="btn" id="oGo" style="width:100%;margin-top:6px">Download the map area</button>
+<div id="oProg" style="font-size:13px;margin-top:6px"></div>
+<div id="oList" class="list"></div>
+<div id="oUse" style="font-size:12px;color:var(--mute);margin-top:6px"></div>
+</div>
+</div>
+
+<div class="pane page" id="pRig">
+<div class="phead"><h2>Vehicle</h2></div>
+<div class="lbl">What are you driving?</div>
+<div class="seg" id="rigs"></div>
+<label id="platedRow" hidden class="chk"><input type="checkbox" id="plated">My side-by-side is street legal (plated)</label>
+<div class="lbl">How capable is it?</div>
+<div class="seg" id="builds"></div>
+<p class="note">Routes stay on trails your vehicle may legally drive and skip anything rated harder than your build.</p>
+<div id="install" hidden></div>
+<div class="lbl">About the data</div>
 <p class="note">Difficulty is estimated from BLM use classes, OpenStreetMap track grade and smoothness, and the steepest 150 m stretch of USGS elevation (18% or more counts as difficult, 30% as extreme; maintained roads are rated by surface only); it is not a scouted rating. Prototype, not for navigation. Data: BLM designated routes and land status, Forest Service motor vehicle use maps, USGS 3DEP elevation and USGS/USDA orthoimagery, and © OpenStreetMap contributors (ODbL), pulled Dec 14, 2026. Tracks on BLM or National Forest land that aren't designated routes are treated as closed; tracks in mapped OHV open areas as open. Non-street-legal rigs stay off public roads; the side-by-side counts as wider than 50 in. Check closures, permits and sticker rules before you ride.</p>
+</div>
 </section>
-<button id="bShow"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m9 6 6 6-6 6"/></svg>Route panel</button>
+<button id="bShow"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m9 6 6 6-6 6"/></svg>Panel</button>
+<button id="rigchip" aria-label="Change vehicle"></button>
+<div id="recinfo"></div>
 
 <script src="vendor/leaflet.min.js"></script>
 <script>window.APP=window.APP||{bundledSat:false,data:"data/",pwa:true}</script>
@@ -262,8 +341,10 @@ const TRIPS=[
 let basemap='terrain';
 const nav={on:false,watch:null,follow:false,pos:null,rec:false,track:[],line:null,total:0,wake:null,heading:null,hdgS:null,offWarned:false,cues:[],said:{},along:0};
 const cap=()=>R.BUILDS[st.build].max;
+const botPad=()=>innerWidth>=700?30:($('pRoute').offsetHeight||200)+90;
 const padL=()=>innerWidth>=700&&!document.body.classList.contains('hide')?$('sheet').offsetWidth+40:30;
-const st={rig:'truck',build:'lifted',dirt:1,mode:'explore',kind:'ab',hours:2,s:-1,t:-1,loops:[],li:0,show:{land:true,ohv:true,closed:true,hard:true,terrain:true}};
+const ls=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const st={rig:['truck','sxs','moto'].includes(ls('dirtfirst.rig'))?ls('dirtfirst.rig'):'truck',build:['stock','lifted','built'].includes(ls('dirtfirst.build'))?ls('dirtfirst.build'):'lifted',dirt:1,mode:'explore',kind:'ab',hours:2,s:-1,t:-1,loops:[],li:0,show:{land:true,ohv:true,closed:true,hard:true,terrain:true}};
 
 // ---------- map ----------
 const REGION=[[31.3,-118.45],[37.05,-109.0]];
@@ -390,7 +471,7 @@ function drawRoute(r,base,extra){
  if(base&&!same)L.polyline(ll(base.edges),{renderer:rtR,color:'#6f655a',weight:4,dashArray:'7 6',opacity:.9}).addTo(routeLayer);
  L.polyline(ll(r.edges),{renderer:rtR,color:'#fff',weight:10,opacity:.9}).addTo(routeLayer);
  const main=L.polyline(ll(r.edges),{renderer:rtR,color:css('--route'),weight:6}).addTo(routeLayer);
- if(st.fit){st.fit=false;map.fitBounds(main.getBounds(),{paddingTopLeft:[padL(),80],paddingBottomRight:[70,innerWidth>=700?30:220],maxZoom:14})}
+ if(st.fit){st.fit=false;map.fitBounds(main.getBounds(),{paddingTopLeft:[padL(),80],paddingBottomRight:[70,botPad()],maxZoom:14})}
  pins.eachLayer(l=>l.bringToFront());
  const dp=x=>Math.round((x.byKind.trail+x.byKind.easy4wd)/x.len*100);
  const cmp=!base?'':same?'<p class="cmp">Same as the shortest legal route.</p>':`<p class="cmp">Shortest legal is ${mi(base.len)} mi with ${dp(base)}% dirt (dashed). This one adds <strong>${mi(Math.max(0,r.len-base.len))} mi</strong> for <strong>+${Math.max(0,dp(r)-dp(base))} points</strong> of dirt.</p>`;
@@ -398,20 +479,24 @@ function drawRoute(r,base,extra){
  const P=R.profile(G,r.edges,st.s);st.last={r,P};
  const DC=['','#3b8f4f','#2f6fd0',css('--ink'),'#c0392b'];
  const dbar=[1,2,3,4].filter(d=>r.byDiff[d]>0);
+$('sum').innerHTML=`<div class="big"><b>${mi(r.len)} mi</b><span>about ${fmtH(r.hours)} · ${dp(r)}% dirt · ${dbar.map(d=>R.DIFF[d]).join(', ')}${r.unver>50?' · <span class="no">check access</span>':''}</span></div>
+ <div class="bar">${dbar.map(d=>`<i style="width:${r.byDiff[d]/r.len*100}%;background:${DC[d]}"></i>`).join('')}</div>
+ ${extra||''}
+ <div class="sumrow"><button class="btn" id="bNav">Navigate</button><button class="btn ghost" id="bDetails">Details</button><button class="btn ghost" id="bSave" aria-label="Save route">Save</button></div>`;
  $('stats').innerHTML=`<div class="big" style="margin-top:10px"><b>${mi(r.len)} mi</b><span>about ${fmtH(r.hours)} · ${dp(r)}% dirt · ${R.RIGS[st.rig].label}, ${R.BUILDS[st.build].label.toLowerCase()}</span></div>
  <div class="bar">${dbar.map(d=>`<i style="width:${r.byDiff[d]/r.len*100}%;background:${DC[d]}"></i>`).join('')}</div>
  <div class="keys">${dbar.map(d=>`<span style="--c:${DC[d]}">${R.DIFF[d]} ${Math.round(r.byDiff[d]/r.len*100)}%</span>`).join('')}</div>
  <div class="facts"><div><b>${ft(P.climb)}</b><small>ft climb</small></div><div><b>${ft(P.desc)}</b><small>ft descent</small></div><div><b>${r.maxGrade}%</b><small>steepest</small></div><div><b>${ft(P.max)}</b><small>ft high point</small></div></div>
  <svg class="prof" id="prof" viewBox="0 0 300 96" preserveAspectRatio="none" role="img" aria-label="Elevation profile">${profPath(P)}</svg>
  <div class="slide"><span>0 mi</span><span>elevation profile, tap or drag to find a spot</span><span>${mi(r.len)} mi</span></div>
- ${cmp}${extra||''}
+ ${cmp}
  ${permitsHtml(r)}
- <div class="row" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" id="bNav">Navigate</button><button class="btn ghost" id="bSave">Save</button><button class="btn ghost" id="bGpx">Export GPX</button></div><div id="gpxout"></div>
+ <div class="row" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn ghost" id="bGpx">Export GPX</button></div><div id="gpxout"></div>
  <p class="note">Route data: ${srcs}. Time assumes about 8 mph on trail (6 on difficult, 3 on extreme), 12 on easy 4WD, 25 on graded and 45 on paved roads.</p>`+(r.unver>50?`<p class="warn">${mi(r.unver)} mi is on tracks with unverified access (private, state or unknown land). Check before you go.</p>`:'');
  profHook(P);
  $('bGpx').onclick=()=>{const name=routeName(r);exportGpx(name,R.gpx(G,r.edges,st.s,name))};
  $('bNav').onclick=()=>startNav(false);
- $('bSave').onclick=()=>{saveRoute(r);$('bSave').textContent='Saved';$('bSave').disabled=true};
+ $('bDetails').onclick=()=>openDetails(true);$('bSave').onclick=()=>{saveRoute(r);$('bSave').textContent='Saved';$('bSave').disabled=true};
 }
 function profPath(P){
  if(!P.pts.length)return'';const L=P.pts[P.pts.length-1][0]||1,lo=P.min-10,hi=Math.max(P.max,lo+40);
@@ -437,7 +522,7 @@ function renderTracks(){let el=$('mytracks');if(!el){el=document.createElement('
  const T=loadTracks();el.innerHTML=T.length?`<div class="lbl">My tracks</div><div class="list">${T.map((t,i)=>`<button data-i="${i}"><span>${esc(t.name)}<br><small>${t.mi} mi recorded</small></span><small data-gpx="${i}" role="button" aria-label="Export GPX" style="padding:4px 8px">GPX</small></button>`).join('')}</div>`:'';
  el.onclick=ev=>{const g=ev.target.closest('[data-gpx]'),T=loadTracks();if(g){const t=T[+g.dataset.gpx];exportGpx(t.name,trackGpx(t));return}
   const b=ev.target.closest('button[data-i]');if(!b)return;const t=T[+b.dataset.i];gpsLayer.eachLayer(l=>{if(l.options._trk)gpsLayer.removeLayer(l)});
-  const pl=L.polyline(t.pts.map(p=>[p[0],p[1]]),{renderer:rtR,color:'#e0700f',weight:5,_trk:1}).addTo(gpsLayer);map.fitBounds(pl.getBounds(),{padding:[40,40]})}}
+  setTab('explore');const pl=L.polyline(t.pts.map(p=>[p[0],p[1]]),{renderer:rtR,color:'#e0700f',weight:5,_trk:1}).addTo(gpsLayer);map.fitBounds(pl.getBounds(),{padding:[40,40]})}}
 // ---------- saved routes (this browser only) ----------
 const KEY='dirtfirst.routes.v1';
 const loadSaved=()=>{try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}};
@@ -445,21 +530,21 @@ function saveRoute(r){const a=G.nodes[st.s],b=st.t>=0?G.nodes[st.t]:null;
  const item={id:Date.now(),name:routeName(r),kind:st.kind,rig:st.rig,build:st.build,dirt:st.dirt,hours:st.hours,li:st.li||0,s:a,t:b,mi:+mi(r.len),hrs:r.hours,saved:new Date().toLocaleDateString()};
  const all=loadSaved();all.unshift(item);try{localStorage.setItem(KEY,JSON.stringify(all.slice(0,50)))}catch(e){}renderMine()}
 function renderMine(){const all=loadSaved(),el=$('mine');if(!el)return;renderTracks();
- el.innerHTML=all.length?`<div class="lbl">My routes</div><div class="list">${all.map((x,i)=>`<button data-i="${i}"><span>${esc(x.name)}<br><small>${R.RIGS[x.rig].label} · ${x.kind==='loop'?'loop':'A to B'} · saved ${esc(x.saved)}</small></span><small data-del="${i}" role="button" aria-label="Delete" style="padding:4px 8px">✕</small></button>`).join('')}</div><p class="note">Saved in this browser on this device.</p>`:'';
+ $('savedEmpty').hidden=!!(all.length||loadTracks().length);el.innerHTML=all.length?`<div class="lbl">My routes</div><div class="list">${all.map((x,i)=>`<button data-i="${i}"><span>${esc(x.name)}<br><small>${R.RIGS[x.rig].label} · ${x.kind==='loop'?'loop':'A to B'} · saved ${esc(x.saved)}</small></span><small data-del="${i}" role="button" aria-label="Delete" style="padding:4px 8px">✕</small></button>`).join('')}</div>`:'';
  el.onclick=ev=>{const d=ev.target.closest('[data-del]');if(d){const all=loadSaved();all.splice(+d.dataset.del,1);try{localStorage.setItem(KEY,JSON.stringify(all))}catch(e){}renderMine();return}
   const b=ev.target.closest('button[data-i]');if(b)openTrip(loadSaved()[+b.dataset.i])}}
 function renderTIV(){const el=$('tiv');if(!el||!META)return;const b=map.getBounds();
- const hits=META.search.filter(h=>b.contains([h[2],h[1]])).sort((x,y)=>y[3]-x[3]).slice(0,8);
- $('tivl').hidden=!hits.length;el.innerHTML=hits.map((h,i)=>`<button data-i="${i}"><span>${esc(h[0])}</span><small>${h[3]} mi</small></button>`).join('');
- el.onclick=ev=>{const x=ev.target.closest('button');if(x){const h=hits[+x.dataset.i];map.setView([h[2],h[1]],14)}}}
+ const hits=META.search.filter(h=>b.contains([h[2],h[1]])).sort((x,y)=>y[3]-x[3]).slice(0,25);
+ $('tivl').hidden=!hits.length;$('tivnone').hidden=!!hits.length;el.innerHTML=hits.map((h,i)=>`<button data-i="${i}"><span>${esc(trailName(h[0]))}</span><small>${h[3]} mi</small></button>`).join('');
+ el.onclick=ev=>{const x=ev.target.closest('button');if(x){const h=hits[+x.dataset.i];setTab('explore');map.setView([h[2],h[1]],14)}}}
 let routeSeq=0;
 async function plan(){
  if(st.kind==='loop')return planLoop();
  routeLayer.clearLayers();pins.clearLayers();
- const stats=$('stats');
+ const stats=$('sum');$('stats').innerHTML='';
  if(st.s>=0)pin(st.s,'Start','#1d1915');if(st.t>=0)pin(st.t,'End',css('--route'));
  toastPlan();
- if(st.s<0||st.t<0){stats.innerHTML='<p class="note">Tap the map to set a start and an end, or pick a trip below.</p>';return}
+ if(st.s<0||st.t<0){stats.innerHTML='<p class="note">Tap the map to set a start, then an end. Or pick a trip in the Trails tab.</p>';return}
  const my=++routeSeq,a=G.nodes[st.s],b=G.nodes[st.t];
  const span=Math.max(Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1])),pad=Math.max(.12,span*.35);
  const bb=L.latLngBounds([[Math.min(a[1],b[1]),Math.min(a[0],b[0])],[Math.max(a[1],b[1]),Math.max(a[0],b[0])]]);
@@ -469,12 +554,12 @@ async function plan(){
  if(!okNode(st.s))st.s=snap(...G.nodes[st.s]);if(!okNode(st.t))st.t=snap(...G.nodes[st.t]);
  pins.clearLayers();pin(st.s,'Start','#1d1915');pin(st.t,'End',css('--route'));
  const r=R.route(G,st.s,st.t,st.rig,st.dirt,null,cap()),base=st.dirt>.05?R.route(G,st.s,st.t,st.rig,0,null,cap()):null;
- if(!r){routeLayer.clearLayers();stats.innerHTML=`<p class="warn">No legal route for a ${R.RIGS[st.rig].label.toLowerCase()} (${R.BUILDS[st.build].label.toLowerCase()} build) between these points. Try a more capable build, or move a point.</p>`;return}
+ if(!r){routeLayer.clearLayers();$('stats').innerHTML='';stats.innerHTML=`<p class="warn">No legal route for a ${R.RIGS[st.rig].label.toLowerCase()} (${R.BUILDS[st.build].label.toLowerCase()} build) between these points. Try a more capable build, or move a point.</p>`;return}
  drawRoute(r,base);
 }
 async function planLoop(){
  routeLayer.clearLayers();pins.clearLayers();toastPlan();
- const stats=$('stats');
+ const stats=$('sum');$('stats').innerHTML='';
  if(st.s<0){stats.innerHTML='<p class="note">Tap the map where you want to start and finish. I\'ll find loops that fill your time on the trail without doubling back.</p>';return}
  pin(st.s,'Start / finish','#1d1915');
  const my=++routeSeq,a=G.nodes[st.s],pad=Math.min(.7,st.hours*12/69/2+.08);
@@ -494,58 +579,47 @@ async function planLoop(){
 }
 function showLoop(){
  const r=st.loops[st.li],rep=Math.round(r.repeat/r.len*100);
- drawRoute(r,null,`<p class="cmp">Loop ${st.li+1} of ${st.loops.length}${rep>3?` · ${rep}% of it doubles back on itself`:' · no doubling back'}.</p>`+
-  (st.loops.length>1?'<div class="row" style="display:flex;gap:8px;margin-top:8px"><button class="btn ghost" id="lNext">Try another loop</button></div>':''));
+ drawRoute(r,null,`<div class="loopline"><span>Loop ${st.li+1} of ${st.loops.length}${rep>3?` · ${rep}% doubles back`:' · no doubling back'}</span>${st.loops.length>1?'<button class="btn ghost" id="lNext">Another ↻</button>':''}</div>`);
  if($('lNext'))$('lNext').onclick=()=>{st.li=(st.li+1)%st.loops.length;st.fit=true;showLoop()};
 }
-function fitRoute(){if(st.s<0||st.t<0)return;const a=G.nodes[st.s],b=G.nodes[st.t];map.fitBounds([[a[1],a[0]],[b[1],b[0]]],{paddingTopLeft:[padL(),80],paddingBottomRight:[30,innerWidth>=700?30:220],maxZoom:14})}
+function fitRoute(){if(st.s<0||st.t<0)return;const a=G.nodes[st.s],b=G.nodes[st.t];map.fitBounds([[a[1],a[0]],[b[1],b[0]]],{paddingTopLeft:[padL(),80],paddingBottomRight:[30,botPad()],maxZoom:14})}
 function toastPlan(){if(st.mode!=='plan')return;const t=$('toast');t.style.display='block';t.textContent=st.kind==='loop'?(st.s<0?'Tap to set start':'Tap to move the start'):st.s<0?'Tap to set start':st.t<0?'Tap to set end':'Tap to move the end'}
 
 // ---------- modes & UI ----------
 function setMode(m){
- st.mode=m;const p=m==='plan';
- $('planner').hidden=!p;$('explore').hidden=p;$('title').textContent=p?'Build a route':'Explore trails';$('bBuild').textContent=p?'Done':'Build route';
- $('bBuild').className=p?'btn ghost':'btn';$('toast').style.display='none';
- if(p){$('info').innerHTML='';expand(true);$('sheet').scrollTop=0;plan()}else{routeSeq++;st.s=st.t=-1;routeLayer.clearLayers();pins.clearLayers();updateView()}
+ st.mode=m;const p=m==='plan';showTab(p?'route':'explore');$('toast').style.display='none';
+ if(p){$('info').innerHTML='';plan()}else{routeSeq++;st.s=st.t=-1;st.last=null;$('sum').innerHTML='';$('stats').innerHTML='';routeLayer.clearLayers();pins.clearLayers();openDetails(false);updateView()}
 }
-function expandOld(){}
-function sheetTo(state){const sh=$('sheet');sh.classList.toggle('min',state==='min');sh.classList.toggle('full',state==='full');$('grab').setAttribute('aria-expanded',state!=='min')}
-function expand(on){const sh=$('sheet');if(on&&sh.classList.contains('full'))return;sheetTo(on?'half':'min')}
-// iPhone: drag the panel by its handle or title between peek, half and full; a flick picks the next stop
-(()=>{const sh=$('sheet');let y0=null,h0=0,drag=false,pid=null,lastY=0,lastT=0,v=0,justDragged=false;
- const stops=()=>{const H=innerHeight;return [['min',236],['half',H*.56],['full',H-Math.max(12,0)-64]]};
- const down=ev=>{if(innerWidth>=700||ev.button>0)return;y0=lastY=ev.clientY;lastT=performance.now();h0=sh.getBoundingClientRect().height;drag=false;pid=ev.pointerId;v=0};
- const move=ev=>{if(y0==null||ev.pointerId!==pid)return;const dy=ev.clientY-y0;if(!drag&&Math.abs(dy)<8)return;
-  if(!drag){drag=true;sh.classList.add('dragging');try{ev.target.setPointerCapture(pid)}catch(e){}}
-  const now=performance.now();v=(ev.clientY-lastY)/Math.max(1,now-lastT);lastY=ev.clientY;lastT=now;
-  sh.classList.remove('min');sh.style.maxHeight=Math.max(140,Math.min(innerHeight-40,h0-dy))+'px';sh.style.overflow='hidden';ev.preventDefault()};
- const up=ev=>{if(y0==null)return;y0=null;if(!drag)return;drag=false;justDragged=true;setTimeout(()=>justDragged=false,60);
-  const h=sh.getBoundingClientRect().height,S=stops();let i=S.reduce((bi,s,k)=>Math.abs(s[1]-h)<Math.abs(S[bi][1]-h)?k:bi,0);
-  if(Math.abs(v)>.45){const cur=S.findIndex(s=>s[1]>=h-1);i=v<0?Math.min(S.length-1,(cur<0?S.length-1:cur)):Math.max(0,(cur<0?S.length:cur)-1)}
-  sh.classList.remove('dragging');void sh.offsetHeight;sh.style.overflow='';sheetTo(S[i][0]);sh.style.maxHeight='';if(S[i][0]==='min')sh.scrollTop=0};
- for(const el of [$('grab'),sh.querySelector('.hdr')]){el.addEventListener('pointerdown',down);el.addEventListener('pointermove',move,{passive:false});el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up)}
- sh.addEventListener('click',ev=>{if(justDragged){ev.stopPropagation();ev.preventDefault()}},true);
-})();
+function showTab(t){document.body.dataset.tab=t;$('tabs').querySelectorAll('[role=tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===t));
+ if(t!=='route')openDetails(false);
+ if(t==='saved'){offEstimate();renderAreas()}if(t==='trails')renderTIV();
+ if(t==='explore'||t==='route')setTimeout(()=>{if(st.mode==='plan')toastPlan()},0);else $('toast').style.display='none'}
+function setTab(t){if(t==='explore'&&st.mode!=='explore')setMode('explore');else if(t==='route'&&st.mode!=='plan')setMode('plan');else showTab(t)}
+$('tabs').onclick=ev=>{const b=ev.target.closest('[role=tab]');if(b)setTab(b.dataset.tab)};
+function openDetails(on){document.body.classList.toggle('details',!!on);if(on)$('pDetails').scrollTop=0}
+$('dBack').onclick=()=>openDetails(false);
+$('bClear').onclick=()=>{routeSeq++;st.s=st.t=-1;st.last=null;st.loops=[];routeLayer.clearLayers();pins.clearLayers();$('stats').innerHTML='';plan()};
+$('rigchip').onclick=()=>setTab('rig');
+function rigChip(){$('rigchip').innerHTML=`${R.RIGS[st.rig].label.split(' /')[0]} <small>· ${R.BUILDS[st.build].label}</small>`}
 $('bHide').onclick=()=>{document.body.classList.add('hide');setTimeout(()=>map.invalidateSize(),250)};
-$('bShow').onclick=()=>{document.body.classList.remove('hide')};
-$('grab').onclick=()=>{const sh=$('sheet');sheetTo(sh.classList.contains('min')?'half':'min')};
-$('bBuild').onclick=()=>setMode(st.mode==='plan'?'explore':'plan');
+$('bShow').onclick=()=>{document.body.classList.remove('hide');setTimeout(()=>map.invalidateSize(),250)};
 $('rigs').innerHTML=Object.entries(R.RIGS).map(([k,r])=>`<button data-r="${k}" aria-pressed="${k===st.rig}">${r.label}<small>${esc(r.desc.replace('Green-sticker ',''))}</small></button>`).join('');
 $('builds').innerHTML=Object.entries(R.BUILDS).map(([k,b])=>`<button data-b="${k}" aria-pressed="${k===st.build}">${b.label}<small>${b.desc}</small></button>`).join('');
-$('builds').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;st.build=b.dataset.b;$('builds').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));restyle();if(st.mode==='plan'&&st.s>=0)plan();else if(lastTap!=null)showInfo(lastTap)};
-const setRig=r=>{st.rig=r;$('platedRow').hidden=r!=='sxs';$('rigs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===r));restyle();if(st.mode==='plan')plan();else if(lastTap!=null)showInfo(lastTap)};
+$('builds').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;st.build=b.dataset.b;rigChip();try{localStorage.setItem('dirtfirst.build',st.build)}catch(e){}$('builds').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));restyle();if(st.mode==='plan'&&st.s>=0)plan();else if(lastTap!=null)showInfo(lastTap)};
+const setRig=r=>{st.rig=r;rigChip();try{localStorage.setItem('dirtfirst.rig',r)}catch(e){}$('platedRow').hidden=r!=='sxs';$('rigs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r===r));restyle();if(st.mode==='plan')plan();else if(lastTap!=null)showInfo(lastTap)};
 try{R.RIGS.sxs.plated=localStorage.getItem('dirtfirst.plated')==='1';$('plated').checked=R.RIGS.sxs.plated}catch(e){}
 $('plated').onchange=()=>{R.RIGS.sxs.plated=$('plated').checked;try{localStorage.setItem('dirtfirst.plated',R.RIGS.sxs.plated?'1':'0')}catch(e){};for(const t of tiles.values())t.rig=null;restyle();if(st.mode==='plan'&&st.s>=0)plan()};
+document.body.dataset.tab='explore';rigChip();$('platedRow').hidden=st.rig!=='sxs';
 $('rigs').onclick=ev=>{const b=ev.target.closest('button');if(b)setRig(b.dataset.r)};
 $('dirt').oninput=()=>{st.dirt=$('dirt').value/100;$('dirtv').textContent=st.dirt>.95?'Max dirt':Math.round(st.dirt*100)+'% dirt bias';if(st.mode==='plan'&&st.s>=0&&(st.t>=0||st.kind==='loop'))plan()};
 const setKind=k=>{st.kind=k;$('kind').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===k));$('loopopts').hidden=k!=='loop';
- $('title').textContent=k==='loop'?'Build a loop':'Build a route';st.t=-1;if(k==='loop'&&st.s>=0)st.fit=true;plan()};
+ $('title').textContent=k==='loop'?'Build a loop':'Build a route';$('stats').innerHTML='';st.t=-1;if(k==='loop'&&st.s>=0)st.fit=true;plan()};
 $('kind').onclick=ev=>{const b=ev.target.closest('button');if(b)setKind(b.dataset.k)};
 $('hrs').onclick=ev=>{const b=ev.target.closest('button');if(!b)return;st.hours=+b.dataset.h;$('hrs').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));if(st.kind==='loop'&&st.s>=0){st.fit=true;plan()}};
 $('trips').innerHTML=TRIPS.map((t,i)=>`<button data-i="${i}">${t.label}</button>`).join('');
 $('trips').onclick=ev=>{const b=ev.target.closest('button');if(b&&META)openTrip(TRIPS[b.dataset.i])};
 async function openTrip(t){
- if(st.mode!=='plan')setMode('plan');st.kind=t.loop?'loop':'ab';$('kind').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===st.kind));$('loopopts').hidden=!t.loop;
+ if(st.mode!=='plan')setMode('plan');else showTab('route');st.kind=t.loop?'loop':'ab';$('kind').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===st.kind));$('loopopts').hidden=!t.loop;
  if(t.kind){t={...t,loop:t.kind==='loop'?t.hours:0}}
  st.kind=t.loop?'loop':'ab';$('kind').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.k===st.kind));$('loopopts').hidden=!t.loop;
  if(t.loop){st.hours=t.loop;$('hrs').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.h===t.loop))}
@@ -553,7 +627,7 @@ async function openTrip(t){
  if(t.dirt!=null){st.dirt=t.dirt;$('dirt').value=t.dirt*100}
  $('title').textContent=t.loop?'Build a loop':'Build a route';setRig(t.rig);
  const bb=L.latLngBounds([[t.s[1],t.s[0]],[(t.t||t.s)[1],(t.t||t.s)[0]]]);await ensure(tileRange(bb,.05));
- st.s=snap(...t.s);st.t=t.t?snap(...t.t):-1;st.fit=true;st.wantLi=t.li||0;if(!t.loop)fitRoute();else map.setView([t.s[1],t.s[0]],12);$('sheet').scrollTop=0;await plan();$('sheet').scrollTop=0}
+ st.s=snap(...t.s);st.t=t.t?snap(...t.t):-1;st.fit=true;st.wantLi=t.li||0;if(!t.loop)fitRoute();else map.setView([t.s[1],t.s[0]],12);await plan()}
 
 // ================= live GPS =================
 const gpsLayer=L.layerGroup().addTo(map);let meMk=null,accC=null,recLine=null;
@@ -654,7 +728,7 @@ function startNav(re){
  const r=st.last.r;
  nav.line=R.orderedLine(G,r.edges,st.s);nav.cum=[0];for(let i=1;i<nav.line.length;i++){const a=nav.line[i-1],b=nav.line[i];nav.cum.push(nav.cum[i-1]+Math.hypot((b[1]-a[1])*Math.cos(a[0]*Math.PI/180)*111320,(b[0]-a[0])*110540))}
  nav.total=nav.cum[nav.cum.length-1];nav.hours=r.hours;nav.cues=R.maneuvers(G,r.edges,st.s);nav.said={};nav.along=0;nav.offSince=0;nav.arrived=false;
- if(!nav.on){nav.prevHide=document.body.classList.contains('hide');nav.prevMin=$('sheet').className}
+ if(!nav.on){nav.prevHide=document.body.classList.contains('hide')}openDetails(false);
  nav.on=true;nav.follow=true;nav.userZoom=false;nav.offWarned=false;locBtn();wake(true);
  if(nav.done)routeLayer.removeLayer(nav.done);nav.done=L.polyline([],{renderer:rtR,color:'#8b8378',weight:6,opacity:.95}).addTo(routeLayer);
  document.body.classList.add('navigating');$('navbar').hidden=false;$('navfoot').hidden=false;$('navbar').className='';
@@ -668,7 +742,7 @@ function startNav(re){
 function stopNav(){nav.on=false;nav.rerouting=false;document.body.classList.remove('navigating');$('navbar').hidden=true;$('navfoot').hidden=true;$('nvNext').hidden=true;
  if(nav.done){routeLayer.removeLayer(nav.done);nav.done=null}
  if(window.speechSynthesis)speechSynthesis.cancel();
- document.body.classList.toggle('hide',!!nav.prevHide);if(nav.prevMin)$('sheet').className=nav.prevMin;
+ document.body.classList.toggle('hide',!!nav.prevHide);
  meStyle();wake(nav.rec);locBtn();setTimeout(()=>map.invalidateSize(),50);if(st.mode==='plan')toastPlan()}
 $('nvStop').onclick=stopNav;
 async function reroute(){if(nav.rerouting||!nav.pos||st.kind==='loop'||st.t<0)return;nav.rerouting=true;$('nvB').textContent='Finding a new route…';
@@ -720,16 +794,17 @@ function recPoint(p){if(p.acc>60)return;const t=nav.track,last=t[t.length-1];
  t.push([+p.lat.toFixed(6),+p.lon.toFixed(6),p.alt!=null?Math.round(p.alt):null,p.t]);
  if(!recLine)recLine=L.polyline([],{renderer:rtR,color:'#e0700f',weight:5,opacity:.9}).addTo(gpsLayer);recLine.addLatLng([p.lat,p.lon]);
  if(t.length%10===0)try{localStorage.setItem(REC,JSON.stringify(t))}catch(e){}
- $('recinfo').innerHTML=`<p class="note">Recording · ${mi(trackLen(t))} mi · ${t.length} points</p>`}
+ recMsg(`● REC · ${mi(trackLen(t))} mi`)}
 const trackLen=t=>t.reduce((a,p,i)=>i?a+map.distance([t[i-1][0],t[i-1][1]],[p[0],p[1]]):0,0);
 $('bRec').onclick=()=>{
- if(!nav.rec){if(!gpsStart())return;nav.rec=true;nav.follow=true;locBtn();nav.track=[];wake(true);$('bRec').textContent='Stop and save track';$('recinfo').innerHTML='<p class="note">Recording · waiting for GPS</p>';return}
- nav.rec=false;wake(nav.on);$('bRec').textContent='Record my track';
+ if(!nav.rec){if(!gpsStart())return;nav.rec=true;nav.follow=true;locBtn();if(!(nav.track&&nav.track.length>1&&localStorage.getItem(REC)))nav.track=[];wake(true);$('bRec').setAttribute('aria-pressed','true');$('bRec').setAttribute('aria-label','Stop and save track');recMsg('● REC · waiting for GPS');return}
+ nav.rec=false;wake(nav.on);$('bRec').setAttribute('aria-pressed','false');$('bRec').setAttribute('aria-label','Record my track');locBtn();
  const t=nav.track;try{localStorage.removeItem(REC)}catch(e){}
- if(t.length<2){$('recinfo').innerHTML='<p class="note">Not enough points to save.</p>';return}
+ if(t.length<2){recMsg('Not enough points to save',1);return}
  const d=new Date(t[0][3]||Date.now()),item={id:Date.now(),name:`Track ${d.toLocaleDateString()} ${d.toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})}`,pts:t,mi:+mi(trackLen(t))};
  const all=loadTracks();all.unshift(item);try{localStorage.setItem(TRK,JSON.stringify(all.slice(0,40)))}catch(e){say('Storage is full; export the track as GPX.')}
- $('recinfo').innerHTML=`<p class="note">Saved ${esc(item.name)} (${item.mi} mi).</p>`;renderMine()};
+ recMsg(`Saved to Saved · ${item.mi} mi`,1);renderMine()};
+function recMsg(t,temp){const el=$('recinfo');el.textContent=t;el.classList.toggle('msg',!!temp);clearTimeout(recMsg.t);if(temp)recMsg.t=setTimeout(()=>{el.textContent='';el.classList.remove('msg')},3500)}
 const loadTracks=()=>{try{return JSON.parse(localStorage.getItem(TRK)||'[]')}catch(e){return[]}};
 function trackGpx(t){const e=x=>String(x).replace(/[<&>"]/g,c=>({'<':'&lt;','&':'&amp;','>':'&gt;','"':'&quot;'})[c]);
  return `<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Dirt-first" xmlns="http://www.topografix.com/GPX/1/1">\n<trk><name>${e(t.name)}</name><trkseg>\n${t.pts.map(p=>`<trkpt lat="${p[0]}" lon="${p[1]}">${p[2]!=null?`<ele>${p[2]}</ele>`:''}${p[3]?`<time>${new Date(p[3]).toISOString()}</time>`:''}</trkpt>`).join('\n')}\n</trkseg></trk>\n</gpx>`}
@@ -740,7 +815,7 @@ async function exportGpx(name,xml){
  try{await navigator.clipboard.writeText(xml);$('gpxout').innerHTML='<p class="note">GPX copied. Paste it into a .gpx file to open in onX, Gaia, CalTopo or a GPS unit.</p>'}
  catch(e){$('gpxout').innerHTML='<p class="note">Select the GPX below and copy it.</p><textarea class="gpx" readonly></textarea>';const ta=$('gpxout').querySelector('textarea');ta.value=xml;ta.select()}}
 // resume a recording that was interrupted (app closed or reloaded)
-try{const t=JSON.parse(localStorage.getItem(REC)||'null');if(t&&t.length>1){nav.track=t;setTimeout(()=>{$('recinfo').innerHTML=`<p class="note">An unsaved track (${t.length} points) was recovered. Tap record to keep adding to it, or stop to save.</p>`},500)}}catch(e){}
+try{const t=JSON.parse(localStorage.getItem(REC)||'null');if(t&&t.length>1){nav.track=t;setTimeout(()=>recMsg('Unsaved track recovered: tap ● to continue',1),800)}}catch(e){}
 
 // ---------- permits by state ----------
 function permitsHtml(r){
@@ -777,7 +852,7 @@ async function renderAreas(){const el=$('oList');if(!el)return;const A=loadAreas
   if(d){const a=A.splice(+d.dataset.del,1)[0];try{localStorage.setItem(OKEY,JSON.stringify(A))}catch(e){}
    const keep=new Set(A.flatMap(x=>areaPlan(L.latLngBounds(x.b),x.sat).urls));const c=await caches.open(OFF);
    for(const u of areaPlan(L.latLngBounds(a.b),a.sat).urls)if(!keep.has(u))await c.delete(u);renderAreas();return}
-  const b=ev.target.closest('button[data-i]');if(b)map.fitBounds(A[+b.dataset.i].b)};
+  const b=ev.target.closest('button[data-i]');if(b){setTab('explore');map.fitBounds(A[+b.dataset.i].b)}};
  try{const e=await navigator.storage.estimate();$('oUse').textContent=`Using ${Math.round(e.usage/1e6)} MB of offline storage.`}catch(e){}}
 $('oSat').onchange=offEstimate;
 $('oGo').onclick=async()=>{
@@ -792,8 +867,7 @@ $('oGo').onclick=async()=>{
  const A=loadAreas();A.unshift({name:nm?'Area around '+nm:`Area at ${b.getCenter().lat.toFixed(2)}, ${b.getCenter().lng.toFixed(2)}`,b:[[b.getSouth(),b.getWest()],[b.getNorth(),b.getEast()]],sat:$('oSat').checked,files:pl.urls.length,saved:new Date().toLocaleDateString()});
  try{localStorage.setItem(OKEY,JSON.stringify(A))}catch(e){}
  $('oProg').textContent=fail?`Saved with ${fail} files missing; try again with signal to fill gaps.`:'Saved for offline use.';$('oGo').disabled=false;renderAreas()};
-map.on('moveend',()=>{if($('layers').style.display==='block')offEstimate()});
-$('bLayers').addEventListener('click',()=>{offEstimate();renderAreas()});
+map.on('moveend',()=>{if(document.body.dataset.tab==='saved')offEstimate()});
 
 // ================= install + service worker =================
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
@@ -822,9 +896,9 @@ function showInfo(id,ll){
  $('info').innerHTML=`<div class="card"><h3>${esc(e.name||'Unnamed route')}</h3><p><span class="dtag d${e.diff}">${R.DIFF[e.diff]}</span> ${KIND[e.kind]} · ${mi(e.len)} mi segment · ${esc(e.src)}</p>
  <p>Steepest pitch about ${e.grade}%${el?' · elevation '+el:''} · suggested build: ${need}${hard?` <span class="no">(harder than your ${R.BUILDS[st.build].label.toLowerCase()} build)</span>`:''}</p><p>${esc(e.rule)}</p><p>${who}</p>
  <div class="row"><button class="btn" id="iFrom">Route from here</button><button class="btn ghost" id="iClose">Close</button></div></div>`;
- $('iClose').onclick=()=>{$('info').innerHTML='';lastTap=null;if(hl){map.removeLayer(hl);hl=null}};
+ $('iClose').onclick=()=>{$('info').innerHTML='';$('exHint').hidden=false;lastTap=null;if(hl){map.removeLayer(hl);hl=null}};
  $('iFrom').onclick=()=>{const n=e.a;if(hl){map.removeLayer(hl);hl=null}setMode('plan');st.s=okNode(n)?n:snap(...G.nodes[n]);st.t=-1;plan()};
- expand(true);
+ $('exHint').hidden=true;
 }
 map.on('click',ev=>{
  if($('layers').style.display==='block'){$('layers').style.display='none';$('bLayers').setAttribute('aria-pressed',false);return}
