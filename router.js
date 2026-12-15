@@ -94,7 +94,7 @@ function gpx(g,edges,s,name){
 // project a GPS point onto a polyline of [lat,lon]: returns {d: metres off route, along: metres from start}
 function snapToLine(pts,lat,lon){let best={d:Infinity,along:0},acc=0;const k=Math.cos(lat*Math.PI/180)*111320,ky=110540;
   for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],ax=(a[1]-lon)*k,ay=(a[0]-lat)*ky,bx=(b[1]-lon)*k,by=(b[0]-lat)*ky,dx=bx-ax,dy=by-ay,L2=dx*dx+dy*dy,
-    t=L2?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/L2)):0,d=Math.hypot(ax+t*dx,ay+t*dy),seg=Math.sqrt(L2);if(d<best.d)best={d,along:acc+t*seg};acc+=seg}
+    t=L2?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/L2)):0,d=Math.hypot(ax+t*dx,ay+t*dy),seg=Math.sqrt(L2);if(d<best.d)best={d,along:acc+t*seg,i,t};acc+=seg}
   best.total=acc;return best}
 function orderedLine(g,edges,s){const out=[];let u=s;for(const ei of edges){const e=g.edges[ei],fwd=e.a===u,geo=fwd?e.geom:[...e.geom].reverse();geo.forEach((p,i)=>{if(out.length&&i===0)return;out.push(p)});u=fwd?e.b:e.a}return out}
 // nearest node that is part of a real network (a tap can land on an isolated stub)
@@ -105,6 +105,30 @@ function goodNode(g,lon,lat,okNode,rig,cap,minNodes=60){
   for(const [i] of c.slice(0,40)){const L=reach(g,i,rig,0,4000,cap);let n=0;for(const v of L)if(v<Infinity)n++;
     if(n>=minNodes)return i;if(n>bestN){bestN=n;best=i}}
   return best}
-const api={goodNode,snapToLine,orderedLine,RIGS,SPEED,BUILDS,DIFF,factor,decode,legal,ok,route,nearestNode,reach,loops,tally,profile,gpx};
+
+// turn cues: where the route leaves a junction or changes trail. along = metres from start (same measure as snapToLine)
+function maneuvers(g,edges,s){
+  const K=a=>Math.cos(a[0]*Math.PI/180)*111320,dist=(a,b)=>Math.hypot((b[1]-a[1])*K(a),(b[0]-a[0])*110540);
+  const brg=(a,b)=>(Math.atan2((b[1]-a[1])*K(a),(b[0]-a[0])*110540)*180/Math.PI+360)%360;
+  const back=(geo,m)=>{let d=0;for(let i=geo.length-1;i>0;i--){d+=dist(geo[i],geo[i-1]);if(d>=m)return geo[i-1]}return geo[0]};
+  const fwdp=(geo,m)=>{let d=0;for(let i=1;i<geo.length;i++){d+=dist(geo[i-1],geo[i]);if(d>=m)return geo[i]}return geo[geo.length-1]};
+  const out=[];let u=s,d=0,prev=null;
+  for(const ei of edges){const e=g.edges[ei],fwd=e.a===u,geo=fwd?e.geom:[...e.geom].reverse();
+    if(prev){const nm=e.name||null,pn=prev.e.name||null,at=geo[0],inb=brg(back(prev.geo,35),at),tn=x=>((brg(at,x)-inb+540)%360)-180;
+      const turn=tn(fwdp(geo,35));
+      // other ways out of this junction (not where we came from, not where we go)
+      const alts=g.adj[u].filter(id=>id!==ei&&g.edges[id]!==prev.e).map(id=>{const o=g.edges[id],og=o.a===u?o.geom:[...o.geom].reverse();return tn(fwdp(og,35))});
+      const straightest=alts.every(t=>Math.abs(t)>Math.abs(turn)+12);
+      if(alts.length&&!straightest){const keep=Math.abs(turn)<30?(alts.some(t=>t<turn)?'right':'left'):null;out.push({along:d,turn:Math.round(turn),keep,name:nm,kind:e.kind,diff:e.diff,at})}
+      else if(nm&&nm!==pn)out.push({along:d,turn:Math.round(turn),name:nm,kind:e.kind,diff:e.diff,at,soft:true});
+      else if(!alts.length&&Math.abs(turn)>=100)out.push({along:d,turn:Math.round(turn),name:nm,kind:e.kind,diff:e.diff,at,bend:true});}
+    for(let i=1;i<geo.length;i++)d+=dist(geo[i-1],geo[i]);
+    prev={e,geo};u=fwd?e.b:e.a}
+  // merge cues closer than 25 m (tiny connector segments): keep the later name, sum the turn
+  const m=[];for(const c of out){const l=m[m.length-1];if(l&&c.along-l.along<25){l.turn=Math.max(-180,Math.min(180,l.turn+c.turn));l.name=c.name||l.name;l.kind=c.kind;l.soft=l.soft&&c.soft;l.keep=l.keep||c.keep}else m.push({...c})}
+  return m.concat([{along:d,turn:0,arrive:true,at:prev?prev.geo[prev.geo.length-1]:null}]);
+}
+const turnWord=(t,keep)=>{const a=Math.abs(t),s=t<0?'left':'right';if(keep)return 'Keep '+keep;return a<25?'Continue':a<60?'Bear '+s:a<135?'Turn '+s:'Sharp '+s};
+const api={maneuvers,turnWord,goodNode,snapToLine,orderedLine,RIGS,SPEED,BUILDS,DIFF,factor,decode,legal,ok,route,nearestNode,reach,loops,tally,profile,gpx};
 if(typeof module!=='undefined')module.exports=api;else root.OffroadRouter=api;
 })(this);
